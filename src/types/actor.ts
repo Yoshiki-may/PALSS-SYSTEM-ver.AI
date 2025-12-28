@@ -1,0 +1,8 @@
+// Actor Types
+// ⚠️ 互換性レイヤー: 既存コードのimportを壊さないためのre-export
+// 新規コードは src/shared/domain/types/actor.ts を直接importすること
+
+export {
+  type ActorId,
+  getActorDisplayName,
+} from '../src/shared/domain/types/actor';
