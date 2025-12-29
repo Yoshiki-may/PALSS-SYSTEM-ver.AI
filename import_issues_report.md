@@ -2,18 +2,18 @@
 
 ## 1. パスが間違っているimport（修正が必要）
 
-### `src/src/modules/users/application/usecases/UserUsecase.ts`
+### `src/core/modules/users/application/usecases/UserUsecase.ts`
 - **現在のimport**: `../../../shared/domain/types/actor`
 - **問題**: パスが1階層足りない
 - **正しいパス**: `../../../../shared/domain/types/actor`
-- **実際のファイル**: `src/src/shared/domain/types/actor.ts` (存在する)
+- **実際のファイル**: `src/core/shared/domain/types/actor.ts` (存在する)
 - **修正方法**: `../../../` → `../../../../`
 
-### `src/src/modules/users/infrastructure/repositories/UserRepository.ts`
+### `src/core/modules/users/infrastructure/repositories/UserRepository.ts`
 - **問題1**: `../../../infrastructure/persistence/localStorage/storage`
 - **問題**: パスが1階層足りない
 - **正しいパス**: `../../../../infrastructure/persistence/localStorage/storage`
-- **実際のファイル**: `src/src/infrastructure/persistence/localStorage/storage.ts` (存在する)
+- **実際のファイル**: `src/core/infrastructure/persistence/localStorage/storage.ts` (存在する)
 - **修正方法**: `../../../` → `../../../../`
 
 - **問題2**: `../../../../utils/mockDatabase`
@@ -55,4 +55,3 @@
 ### 優先度
 - **高**: パスが間違っているimport（3箇所）- これらは実行時エラーの原因になります
 - **中**: ファイルが存在しないimport（2箇所）- 型定義ファイルなので、型チェック時にエラーになります
-

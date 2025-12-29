@@ -12,7 +12,7 @@ import {
   ExternalLink,
   CheckCircle2
 } from 'lucide-react';
-import { buildAIOutputsKey, buildLegacyAIOutputsKey } from '../../src/infrastructure/persistence/localStorage/storageKeyBuilders';
+import { buildAIOutputsKey, buildLegacyAIOutputsKey } from '../../core/infrastructure/persistence/localStorage/storageKeyBuilders';
 
 // AI出力結果の型定義
 export interface AIOutputResult {

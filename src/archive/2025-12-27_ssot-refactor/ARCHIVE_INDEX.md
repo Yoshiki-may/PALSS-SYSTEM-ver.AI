@@ -10,7 +10,7 @@
 
 PALSS SYSTEMは以下の大規模改修を完了しました：
 
-1. **Clean Architecture完全移行**（`/src/modules/` 配下へ）
+1. **Clean Architecture完全移行**（`/src/core/modules/` 配下へ）
 2. **SSOT/SEI仕様完全準拠**（kebab固定、定数参照、Usecase統制）
 3. **P1〜P3実装完了**（stage/owner/name/monthlyFee変更のUsecase統制）
 4. **正本ドキュメント体系確立**（`/docs/` + `/guidelines/` が正本）
@@ -27,8 +27,8 @@ PALSS SYSTEMは以下の大規模改修を完了しました：
 - `/BACKEND_SPECIFICATION.md` → 実装済み（supabase/schema.sql等）
 - `/PALSS_SYSTEM_SPECIFICATION.md` → 実装済み（src/, docs/）
 - `/SSOT_IMPLEMENTATION_PLAN.md` → 実装完了（docs/SSOT_REGISTRY.md が正本）
-- `/PHASE_A_IMPLEMENTATION_REPORT.md` → Phase A完了（src/modules/ に反映済み）
-- `/P0-3-SUMMARY.md` → P0-P3完了（src/modules/ に反映済み）
+- `/PHASE_A_IMPLEMENTATION_REPORT.md` → Phase A完了（src/core/modules/ に反映済み）
+- `/P0-3-SUMMARY.md` → P0-P3完了（src/core/modules/ に反映済み）
 
 #### 【C】実施済みクリーンアップ関連（完了済み）
 - `/CLEANUP_ANALYSIS_REPORT.md` → クリーンアップ解析完了
@@ -77,11 +77,11 @@ rg "from.*testDataGenerator|import.*testDataGenerator|require.*testDataGenerator
 | ドキュメント | 実装先 | 確認方法 |
 |------------|--------|---------|
 | `/API_CONTRACT.md` | `/src/`, `/openapi.yaml` | コード実装済み |
-| `/BACKEND_SPECIFICATION.md` | `/supabase/schema.sql`, `/src/infrastructure/` | DB/Repository実装済み |
-| `/PALSS_SYSTEM_SPECIFICATION.md` | `/src/modules/`, `/docs/` | システム実装済み |
-| `/SSOT_IMPLEMENTATION_PLAN.md` | `/src/modules/clients/domain/constants/status.ts` | SSOT定数実装済み |
-| `/PHASE_A_IMPLEMENTATION_REPORT.md` | `/src/modules/clients/application/usecases/` | Usecase実装済み |
-| `/P0-3-SUMMARY.md` | `/src/modules/clients/` | P1〜P3実装済み |
+| `/BACKEND_SPECIFICATION.md` | `/supabase/schema.sql`, `/src/core/infrastructure/` | DB/Repository実装済み |
+| `/PALSS_SYSTEM_SPECIFICATION.md` | `/src/core/modules/`, `/docs/` | システム実装済み |
+| `/SSOT_IMPLEMENTATION_PLAN.md` | `/src/core/modules/clients/domain/constants/status.ts` | SSOT定数実装済み |
+| `/PHASE_A_IMPLEMENTATION_REPORT.md` | `/src/core/modules/clients/application/usecases/` | Usecase実装済み |
+| `/P0-3-SUMMARY.md` | `/src/core/modules/clients/` | P1〜P3実装済み |
 
 ---
 
@@ -167,8 +167,8 @@ cp -r archive/2025-12-27_ssot-refactor/code/utils/* ./utils/
 | **コーディング規約** | `/docs/CODING_STANDARDS.md` | 直書き禁止・normalize・require |
 | **監査基準** | `/docs/AUDIT_PLAYBOOK.md` | 監査コマンド・合否基準 |
 | **運用プロトコル** | `/docs/MODE_AB_PLAYBOOK.md` | Mode AB実行手順 |
-| **SSOT源泉** | `/src/modules/clients/domain/constants/status.ts` | ClientStage等の定数定義 |
-| **Storage Keys** | `/src/infrastructure/persistence/localStorage/` | storage.ts, storageKeyBuilders.ts等 |
+| **SSOT源泉** | `/src/core/modules/clients/domain/constants/status.ts` | ClientStage等の定数定義 |
+| **Storage Keys** | `/src/core/infrastructure/persistence/localStorage/` | storage.ts, storageKeyBuilders.ts等 |
 
 ### 移行中のファイル（NEEDS_REVIEW、今回は未着手）
 
@@ -176,10 +176,10 @@ cp -r archive/2025-12-27_ssot-refactor/code/utils/* ./utils/
 
 | path | 参照元 | 移行先（予定） | 対応フェーズ |
 |------|--------|-------------|------------|
-| `/types/` | MockRepository, SupabaseRepository, interfaces等（7件） | `/src/shared/domain/types/` | P4以降 |
-| `/repositories/` | syncManager.ts（2件） | `/src/modules/clients/application/ports/` | P4以降 |
-| `/usecases/` | ドキュメントのみ（実コード0） | `/src/modules/clients/application/usecases/` | P4以降（移行完了済みの可能性） |
-| `/constants/status.ts` | Clients.tsx（1件） | `/src/modules/clients/domain/constants/status.ts` | P4以降 |
+| `/types/` | MockRepository, SupabaseRepository, interfaces等（7件） | `/src/core/shared/domain/types/` | P4以降 |
+| `/repositories/` | syncManager.ts（2件） | `/src/core/modules/clients/application/ports/` | P4以降 |
+| `/usecases/` | ドキュメントのみ（実コード0） | `/src/core/modules/clients/application/usecases/` | P4以降（移行完了済みの可能性） |
+| `/constants/status.ts` | Clients.tsx（1件） | `/src/core/modules/clients/domain/constants/status.ts` | P4以降 |
 
 **推奨**: P4以降のフェーズで段階的に移行→アーカイブ
 

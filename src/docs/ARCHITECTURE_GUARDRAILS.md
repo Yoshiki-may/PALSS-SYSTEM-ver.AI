@@ -25,11 +25,11 @@ Updated: 2025-12-27
 
 ## 3) Where things live (canonical)
 - SSOT constants: `/src/**/domain/constants/*`
-- Shared SSOT enums (A/B/C): `/src/shared/domain/constants/*`
-- Key builders: `/src/infrastructure/persistence/localStorage/*` (window/localStorage concerns)
-- Usecase hooks/controllers: `/src/modules/**/adapters/controllers/use*Usecases.ts`
-- Repository ports: `/src/modules/**/ports/*`
-- Infra repos: `/src/modules/**/infrastructure/*`
+- Shared SSOT enums (A/B/C): `/src/core/shared/domain/constants/*`
+- Key builders: `/src/core/infrastructure/persistence/localStorage/*` (window/localStorage concerns)
+- Usecase hooks/controllers: `/src/core/modules/**/adapters/controllers/use*Usecases.ts`
+- Repository ports: `/src/core/modules/**/ports/*`
+- Infra repos: `/src/core/modules/**/infrastructure/*`
 
 ---
 

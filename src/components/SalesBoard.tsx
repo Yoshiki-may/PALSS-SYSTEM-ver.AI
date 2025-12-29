@@ -10,7 +10,7 @@ import {
   getClientEvents,
   getCurrentUserContext,
   type AlertItem,
-} from '../src/application';
+} from '../core/application';
 import { getAllClients, getAllApprovals, getAllTasks } from '../utils/clientData';
 import { getAllContracts } from '../utils/contractData';
 

@@ -33,7 +33,7 @@ CP4 Step B「提案1-1: events受け渡しのみ」を実装しました。
 #### 変更1: import追加
 
 ```diff
-+import { LocalStorageClientEventRepository } from '../../src/infrastructure/persistence/localStorage/LocalStorageClientEventRepository';
++import { LocalStorageClientEventRepository } from '../../src/core/infrastructure/persistence/localStorage/LocalStorageClientEventRepository';
 ```
 
 #### 変更2: loadKPIs関数をasync化
@@ -175,7 +175,7 @@ $ rg 'events: allEvents' components/direction-board/DirectionDashboard.tsx
 
 ## 6. docsログ保存先
 
-- **本REPORT**: `/docs/reports/REPORT_2025-12-27_CP4B_1-1_EventsHandoff.md` ✅
+- **本REPORT**: `/docs/_archive/2025-12/reports/REPORT_2025-12-27_CP4B_1-1_EventsHandoff.md` ✅
 - **ROADMAP更新**: `/docs/ROADMAP.md` Execution Log に CP4 Step B（提案1-1: events受け渡し）完了を追記予定
 
 ---
@@ -268,7 +268,7 @@ CP4 Step B（提案1-2: alerts表示UI追加）への進行判断待ちです。
 
 ### 修正内容（Amendment）
 
-#### 追加ファイル: `/src/application/query/getClientEvents.ts`
+#### 追加ファイル: `/src/core/application/query/getClientEvents.ts`
 
 ```typescript
 // getClientEvents — Application層のClientEvent取得サービス
@@ -297,8 +297,8 @@ export async function getClientEvents(): Promise<ClientEvent[]> {
 #### 修正ファイル: `/components/direction-board/DirectionDashboard.tsx`
 
 ```diff
--import { LocalStorageClientEventRepository } from '../../src/infrastructure/persistence/localStorage/LocalStorageClientEventRepository';
-+import { getClientEvents } from '../../src/application/query/getClientEvents';
+-import { LocalStorageClientEventRepository } from '../../src/core/infrastructure/persistence/localStorage/LocalStorageClientEventRepository';
++import { getClientEvents } from '../../src/core/application/query/getClientEvents';
 
  const loadKPIs = async () => {
    // ... 既存コード ...

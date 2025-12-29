@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { getClientById, updateClientTemperature, getClientPipelineStage, getClientEstimatedValue, getClientTemperature } from '../utils/clientData';
 import { getClientContract } from '../utils/contractData';
 import { getAllUsers, getCurrentUser } from '../utils/mockDatabase';
-import { MEMBER_ROLE } from '../src/shared/domain/constants/memberRole';
+import { MEMBER_ROLE } from '../core/shared/domain/constants/memberRole';
 import { 
   CLIENT_STAGE,
   LEGACY_STAGE,
@@ -10,8 +10,8 @@ import {
   ContractStatus,
   getClientStageLabel,
   normalizeClientStage
-} from '../src/modules/clients/domain/constants/status';
-import { useClientUsecases } from '../src/modules/clients/adapters/controllers/useClientUsecases';
+} from '../core/modules/clients/domain/constants/status';
+import { useClientUsecases } from '../core/modules/clients/adapters/controllers/useClientUsecases';
 
 import { 
   Building2, 

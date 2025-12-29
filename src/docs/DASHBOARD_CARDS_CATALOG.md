@@ -143,7 +143,7 @@ Decision criteria:
 ### Step A実装範囲（Mode A: UI不変）
 
 #### OrganizationQueryService実装
-- **ファイル**: `src/application/query/OrganizationQueryService.ts`
+- **ファイル**: `src/core/application/query/OrganizationQueryService.ts`
 - **Input**:
   ```typescript
   interface OrganizationQueryInput {

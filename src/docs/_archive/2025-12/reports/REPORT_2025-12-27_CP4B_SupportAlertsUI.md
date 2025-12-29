@@ -295,7 +295,7 @@ $ rg 'from.*utils.*(clientData|contractData|commentData)' components/SupportDash
 
 - ✅ `/docs/ROADMAP.md` — Execution Log に「CP4B_SUPPORT_ALERTS_UI 開始」追記
 - ✅ `/docs/DASHBOARD_CARDS_CATALOG.md` — Support実装範囲追記
-- ✅ `/docs/reports/REPORT_2025-12-27_CP4B_SupportAlertsUI.md` — 本REPORT
+- ✅ `/docs/_archive/2025-12/reports/REPORT_2025-12-27_CP4B_SupportAlertsUI.md` — 本REPORT
 
 ### 🔄 残件（別タスク）
 
@@ -408,13 +408,13 @@ CP4 Step B（Support Alerts UI 展開）が完了しました。
 - utils 直 import を削除
 
 **新規ファイル**:
-- `/src/application/query/loadDashboardQueryInput.ts`
+- `/src/core/application/query/loadDashboardQueryInput.ts`
   - loadDashboardQueryInput({ role, userId }): Promise<DashboardQueryInput>
   - 内部で getAllClients/getAllContracts/getAllApprovals/getAllTasks/getAllComments を呼ぶ
   - getClientEvents と getCurrentUserContext は既存のApplication helperを使用
   - 返り値は DashboardQueryInput（user/clients/contracts/approvals/tasks/comments/events）
 
-**src/application/index.ts export追加**:
+**src/core/application/index.ts export追加**:
 ```typescript
 export { loadDashboardQueryInput, type LoadDashboardQueryInputParams } from './query/loadDashboardQueryInput';
 ```
@@ -429,7 +429,7 @@ export { loadDashboardQueryInput, type LoadDashboardQueryInputParams } from './q
 +  loadDashboardQueryInput,
 +  getCurrentUserContext,
 +  type AlertItem,
-+} from '../src/application';
++} from '../src/core/application';
 ```
 
 **loadDashboard() 変更**:
@@ -488,9 +488,9 @@ export { loadDashboardQueryInput, type LoadDashboardQueryInputParams } from './q
 ### 修正ファイル（Hotfix）
 
 - ✅ `/components/SupportDashboard.tsx` — loadDashboardQueryInput使用（utils直import削除）
-- ✅ `/src/application/query/loadDashboardQueryInput.ts` — 新規作成（入力組み立てhelper）
-- ✅ `/src/application/index.ts` — loadDashboardQueryInput export追加
-- ✅ `/docs/reports/REPORT_2025-12-27_CP4B_SupportAlertsUI.md` — Amendment追記（本セクション）
+- ✅ `/src/core/application/query/loadDashboardQueryInput.ts` — 新規作成（入力組み立てhelper）
+- ✅ `/src/core/application/index.ts` — loadDashboardQueryInput export追加
+- ✅ `/docs/_archive/2025-12/reports/REPORT_2025-12-27_CP4B_SupportAlertsUI.md` — Amendment追記（本セクション）
 - ✅ `/docs/ROADMAP.md` — Execution Log追記（CP4B_SUPPORT_ALERTS_UI Hotfix）
 
 ### Gate更新（Hotfix）

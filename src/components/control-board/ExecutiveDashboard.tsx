@@ -1,7 +1,7 @@
 import { TrendingUp, TrendingDown, DollarSign, Briefcase, Users, Building2, AlertCircle, Activity, BarChart3 } from 'lucide-react';
 import { useState, useEffect } from 'react';
-import { executeOrganizationQuery, loadOrganizationQueryInput, type OrganizationKPIs } from '../../src/application'; // RM-ORG-001 Step B
-import { CLIENT_STAGE_LABELS } from '../../src/modules/clients/domain/constants/status'; // RM-ORG-001 Step B (B3)
+import { executeOrganizationQuery, loadOrganizationQueryInput, type OrganizationKPIs } from '../../core/application'; // RM-ORG-001 Step B
+import { CLIENT_STAGE_LABELS } from '../../core/modules/clients/domain/constants/status'; // RM-ORG-001 Step B (B3)
 
 export function ExecutiveDashboard() {
   const [kpis, setKpis] = useState<OrganizationKPIs | null>(null);

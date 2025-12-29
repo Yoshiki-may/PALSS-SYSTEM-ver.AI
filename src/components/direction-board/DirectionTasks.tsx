@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react';
 import { Plus, Calendar, CheckCircle2, Circle, Clock, ChevronRight, Search } from 'lucide-react';
 import { getAllTasks, updateClientTask, addClientTask, getAllClients, getAllApprovals } from '../../utils/clientData';
 import { AddTaskModal } from '../AddTaskModal';
-import { executeDashboardQuery } from '../../src/application/query/DashboardQueryService';
+import { executeDashboardQuery } from '../../core/application/query/DashboardQueryService';
 import { getCurrentUser } from '../../utils/mockDatabase';
 
 interface Task {

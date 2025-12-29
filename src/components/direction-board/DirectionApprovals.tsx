@@ -6,7 +6,7 @@ import {
   notifyApprovalCompleted,
   notifyApprovalRejected
 } from '../../utils/clientData';
-import { executeDashboardQuery } from '../../src/application/query/DashboardQueryService';
+import { executeDashboardQuery } from '../../core/application/query/DashboardQueryService';
 import { getCurrentUser } from '../../utils/mockDatabase';
 import { getAllClients } from '../../utils/clientData';
 import { getAllTasks } from '../../utils/taskData';

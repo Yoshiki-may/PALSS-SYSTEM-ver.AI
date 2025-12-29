@@ -1,6 +1,6 @@
 // Application層 export集約
-// UI層（components/）からは ../../src/application でimport可能に
-// 相対パスでsrc/を跨ぐimportを避けるため、ここで集約
+// UI層（components/）からは ../../core/application でimport可能に
+// 相対パスでcore/を跨ぐimportを避けるため、ここで集約
 
 // Query Service
 export { 

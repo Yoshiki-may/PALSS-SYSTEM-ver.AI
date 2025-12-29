@@ -7,7 +7,7 @@ import {
   CONTRACT_STATUS,
   ContractStatus,
   normalizeClientStage
-} from '../src/modules/clients/domain/constants/status';
+} from '../core/modules/clients/domain/constants/status';
 
 interface ContractModalProps {
   isOpen: boolean;

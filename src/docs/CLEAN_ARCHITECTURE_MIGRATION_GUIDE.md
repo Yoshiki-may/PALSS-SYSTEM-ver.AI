@@ -81,7 +81,7 @@
 │   │   └── MockClientEventRepository.ts # → re-export to src/
 │   └── utils/storage.ts              # → re-export to src/
 │
-└── components/                      # UI層（段階的に src/modules/*/ui へ移行予定）
+└── components/                      # UI層（段階的に src/core/modules/*/ui へ移行予定）
 ```
 
 ---
@@ -140,28 +140,28 @@
 
 | ファイルパス | 役割 | 層 |
 |-------------|------|-----|
-| `src/modules/clients/domain/constants/status.ts` | ステータス定数SSOT | Domain |
-| `src/modules/clients/domain/entities/clientEvent.ts` | Client Event Entity | Domain |
-| `src/shared/domain/types/actor.ts` | Actor ID型定義 | Shared Domain |
-| `src/modules/clients/application/ports/IClientRepository.ts` | Client Repository Interface | Application (Port) |
-| `src/modules/clients/application/ports/IClientEventRepository.ts` | Event Repository Interface | Application (Port) |
-| `src/modules/clients/application/usecases/ClientUsecase.ts` | Client Usecase | Application |
-| `src/modules/clients/adapters/controllers/useClientUsecases.ts` | React Hook | Adapters |
-| `src/infrastructure/persistence/localStorage/storage.ts` | LocalStorage wrapper | Infrastructure |
-| `src/infrastructure/persistence/localStorage/LocalStorageClientRepository.ts` | Client Repository実装 | Infrastructure |
-| `src/infrastructure/persistence/localStorage/LocalStorageClientEventRepository.ts` | Event Repository実装 | Infrastructure |
-| `src/main/di/container.ts` | DI Container | Main |
+| `src/core/modules/clients/domain/constants/status.ts` | ステータス定数SSOT | Domain |
+| `src/core/modules/clients/domain/entities/clientEvent.ts` | Client Event Entity | Domain |
+| `src/core/shared/domain/types/actor.ts` | Actor ID型定義 | Shared Domain |
+| `src/core/modules/clients/application/ports/IClientRepository.ts` | Client Repository Interface | Application (Port) |
+| `src/core/modules/clients/application/ports/IClientEventRepository.ts` | Event Repository Interface | Application (Port) |
+| `src/core/modules/clients/application/usecases/ClientUsecase.ts` | Client Usecase | Application |
+| `src/core/modules/clients/adapters/controllers/useClientUsecases.ts` | React Hook | Adapters |
+| `src/core/infrastructure/persistence/localStorage/storage.ts` | LocalStorage wrapper | Infrastructure |
+| `src/core/infrastructure/persistence/localStorage/LocalStorageClientRepository.ts` | Client Repository実装 | Infrastructure |
+| `src/core/infrastructure/persistence/localStorage/LocalStorageClientEventRepository.ts` | Event Repository実装 | Infrastructure |
+| `src/core/main/di/container.ts` | DI Container | Main |
 
 ### 互換性レイヤー（re-export）
 
 | 旧パス | 新パス | 状態 |
 |-------|--------|------|
-| `/constants/status.ts` | `src/modules/clients/domain/constants/status.ts` | ✅ re-export済み |
-| `/types/actor.ts` | `src/shared/domain/types/actor.ts` | ✅ re-export済み |
-| `/types/event.ts` | `src/modules/clients/domain/entities/clientEvent.ts` | ✅ re-export済み |
-| `/usecases/clientUsecase.ts` | `src/modules/clients/application/usecases/ClientUsecase.ts` | ✅ re-export済み |
-| `/repositories/MockClientEventRepository.ts` | `src/infrastructure/persistence/localStorage/LocalStorageClientEventRepository.ts` | ✅ re-export済み |
-| `/utils/storage.ts` | `src/infrastructure/persistence/localStorage/storage.ts` | ✅ re-export済み |
+| `/constants/status.ts` | `src/core/modules/clients/domain/constants/status.ts` | ✅ re-export済み |
+| `/types/actor.ts` | `src/core/shared/domain/types/actor.ts` | ✅ re-export済み |
+| `/types/event.ts` | `src/core/modules/clients/domain/entities/clientEvent.ts` | ✅ re-export済み |
+| `/usecases/clientUsecase.ts` | `src/core/modules/clients/application/usecases/ClientUsecase.ts` | ✅ re-export済み |
+| `/repositories/MockClientEventRepository.ts` | `src/core/infrastructure/persistence/localStorage/LocalStorageClientEventRepository.ts` | ✅ re-export済み |
+| `/utils/storage.ts` | `src/core/infrastructure/persistence/localStorage/storage.ts` | ✅ re-export済み |
 
 ---
 
@@ -185,7 +185,7 @@ function MyComponent() {
 
 **✅ 新方式（Usecase経由）**:
 ```tsx
-import { useClientUsecases } from '../src/modules/clients/adapters/controllers/useClientUsecases';
+import { useClientUsecases } from '../src/core/modules/clients/adapters/controllers/useClientUsecases';
 
 function MyComponent() {
   const { transitionStage } = useClientUsecases();
@@ -205,7 +205,7 @@ function MyComponent() {
 ### 2. DIコンテナから直接取得（非推奨）
 
 ```tsx
-import { getClientUsecase } from '../src/main/di/container';
+import { getClientUsecase } from '../src/core/main/di/container';
 
 const usecase = getClientUsecase();
 await usecase.transitionStage({ ... });
@@ -277,9 +277,9 @@ console.log(JSON.parse(events));
 
 ### 🔄 Phase 2: Tasks Module（次のステップ）
 
-- [ ] `src/modules/tasks/domain/`作成
-- [ ] `src/modules/tasks/application/`作成
-- [ ] `src/modules/tasks/adapters/`作成
+- [ ] `src/core/modules/tasks/domain/`作成
+- [ ] `src/core/modules/tasks/application/`作成
+- [ ] `src/core/modules/tasks/adapters/`作成
 - [ ] Infrastructure実装（LocalStorageTaskRepository）
 - [ ] DIコンテナに追加
 
@@ -293,13 +293,13 @@ console.log(JSON.parse(events));
 
 ### 🔄 Phase 5: Supabase統合
 
-- [ ] `src/infrastructure/persistence/supabase/`作成
+- [ ] `src/core/infrastructure/persistence/supabase/`作成
 - [ ] SupabaseClientRepository実装
 - [ ] DIコンテナで切り替え可能に
 
 ### 🔄 Phase 6: FastAPI統合
 
-- [ ] `src/infrastructure/external/fastapi/`作成
+- [ ] `src/core/infrastructure/external/fastapi/`作成
 - [ ] FastAPI Client実装
 - [ ] アーカイブ済みopenapi.yamlを参照
 
@@ -358,11 +358,11 @@ console.log(JSON.parse(events));
 ### After（新構造）
 
 ```
-/src/modules/clients/domain/...
-/src/modules/clients/application/...
-/src/modules/clients/adapters/...
-/src/infrastructure/...
-/src/main/di/container.ts
+/src/core/modules/clients/domain/...
+/src/core/modules/clients/application/...
+/src/core/modules/clients/adapters/...
+/src/core/infrastructure/...
+/src/core/main/di/container.ts
 ```
 
 **改善点**:

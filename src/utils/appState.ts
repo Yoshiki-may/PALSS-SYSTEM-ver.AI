@@ -2,7 +2,7 @@
 // UIの見た目を変えず、データ配線のための状態管理
 
 import { storage, STORAGE_KEYS } from './storage';
-import { MEMBER_ROLE } from '../src/shared/domain/constants/memberRole';
+import { MEMBER_ROLE } from '../core/shared/domain/constants/memberRole';
 
 export interface AppState {
   // 選択中のクライアント（グローバル）

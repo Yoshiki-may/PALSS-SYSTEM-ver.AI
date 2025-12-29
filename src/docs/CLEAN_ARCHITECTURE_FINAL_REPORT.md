@@ -122,17 +122,17 @@
 
 | # | ファイルパス | サイズ | 役割 |
 |---|-------------|-------|------|
-| 1 | `src/modules/clients/domain/constants/status.ts` | 4.7KB | ステータス定数SSOT |
-| 2 | `src/modules/clients/domain/entities/clientEvent.ts` | 2.1KB | Client Event Entity |
-| 3 | `src/shared/domain/types/actor.ts` | 0.9KB | Actor ID型定義 |
-| 4 | `src/modules/clients/application/ports/IClientRepository.ts` | 1.5KB | Repository Interface |
-| 5 | `src/modules/clients/application/ports/IClientEventRepository.ts` | 0.7KB | Event Repository Interface |
-| 6 | `src/modules/clients/application/usecases/ClientUsecase.ts` | 5.4KB | Client Usecase実装 |
-| 7 | `src/modules/clients/adapters/controllers/useClientUsecases.ts` | 2.3KB | React Hook |
-| 8 | `src/infrastructure/persistence/localStorage/storage.ts` | 2.1KB | LocalStorage wrapper |
-| 9 | `src/infrastructure/persistence/localStorage/LocalStorageClientRepository.ts` | 2.6KB | Client Repository実装 |
-| 10 | `src/infrastructure/persistence/localStorage/LocalStorageClientEventRepository.ts` | 2.2KB | Event Repository実装 |
-| 11 | `src/main/di/container.ts` | 3.1KB | DI Container |
+| 1 | `src/core/modules/clients/domain/constants/status.ts` | 4.7KB | ステータス定数SSOT |
+| 2 | `src/core/modules/clients/domain/entities/clientEvent.ts` | 2.1KB | Client Event Entity |
+| 3 | `src/core/shared/domain/types/actor.ts` | 0.9KB | Actor ID型定義 |
+| 4 | `src/core/modules/clients/application/ports/IClientRepository.ts` | 1.5KB | Repository Interface |
+| 5 | `src/core/modules/clients/application/ports/IClientEventRepository.ts` | 0.7KB | Event Repository Interface |
+| 6 | `src/core/modules/clients/application/usecases/ClientUsecase.ts` | 5.4KB | Client Usecase実装 |
+| 7 | `src/core/modules/clients/adapters/controllers/useClientUsecases.ts` | 2.3KB | React Hook |
+| 8 | `src/core/infrastructure/persistence/localStorage/storage.ts` | 2.1KB | LocalStorage wrapper |
+| 9 | `src/core/infrastructure/persistence/localStorage/LocalStorageClientRepository.ts` | 2.6KB | Client Repository実装 |
+| 10 | `src/core/infrastructure/persistence/localStorage/LocalStorageClientEventRepository.ts` | 2.2KB | Event Repository実装 |
+| 11 | `src/core/main/di/container.ts` | 3.1KB | DI Container |
 
 **合計**: ~27.6KB
 
@@ -140,12 +140,12 @@
 
 | # | 旧パス | 新パス | 状態 |
 |---|-------|--------|------|
-| 1 | `/constants/status.ts` | `src/modules/clients/domain/constants/status.ts` | ✅ |
-| 2 | `/types/actor.ts` | `src/shared/domain/types/actor.ts` | ✅ |
-| 3 | `/types/event.ts` | `src/modules/clients/domain/entities/clientEvent.ts` | ✅ |
-| 4 | `/usecases/clientUsecase.ts` | `src/modules/clients/application/usecases/ClientUsecase.ts` | ✅ |
-| 5 | `/repositories/MockClientEventRepository.ts` | `src/infrastructure/persistence/localStorage/LocalStorageClientEventRepository.ts` | ✅ |
-| 6 | `/utils/storage.ts` | `src/infrastructure/persistence/localStorage/storage.ts` | ✅ |
+| 1 | `/constants/status.ts` | `src/core/modules/clients/domain/constants/status.ts` | ✅ |
+| 2 | `/types/actor.ts` | `src/core/shared/domain/types/actor.ts` | ✅ |
+| 3 | `/types/event.ts` | `src/core/modules/clients/domain/entities/clientEvent.ts` | ✅ |
+| 4 | `/usecases/clientUsecase.ts` | `src/core/modules/clients/application/usecases/ClientUsecase.ts` | ✅ |
+| 5 | `/repositories/MockClientEventRepository.ts` | `src/core/infrastructure/persistence/localStorage/LocalStorageClientEventRepository.ts` | ✅ |
+| 6 | `/utils/storage.ts` | `src/core/infrastructure/persistence/localStorage/storage.ts` | ✅ |
 
 ### 設定ファイル（1件）
 
@@ -159,21 +159,21 @@
 
 ### Domain層（最内側）
 
-**ファイル**: `src/modules/clients/domain/constants/status.ts`
+**ファイル**: `src/core/modules/clients/domain/constants/status.ts`
 
 ```typescript
 // ✅ 依存: なし（最内側の層）
 export const CONTRACT_STATUS = { ... } as const;
 ```
 
-**検証**: `grep -r "import.*from" src/modules/clients/domain/`  
+**検証**: `grep -r "import.*from" src/core/modules/clients/domain/`  
 **結果**: ❌ Application/Infrastructure/Mainへのimportなし
 
 ---
 
 ### Application層（Usecases + Ports）
 
-**ファイル**: `src/modules/clients/application/usecases/ClientUsecase.ts`
+**ファイル**: `src/core/modules/clients/application/usecases/ClientUsecase.ts`
 
 ```typescript
 // ✅ 依存: Portsとdomainのみ
@@ -188,14 +188,14 @@ import { createClientEvent } from '../../domain/entities/clientEvent';
 // import { storage } from '...';
 ```
 
-**検証**: `grep -r "react\|localStorage\|window\|infrastructure" src/modules/clients/application/`  
+**検証**: `grep -r "react\|localStorage\|window\|infrastructure" src/core/modules/clients/application/`  
 **結果**: ❌ Frameworksへの依存なし
 
 ---
 
 ### Infrastructure層（詳細）
 
-**ファイル**: `src/infrastructure/persistence/localStorage/LocalStorageClientRepository.ts`
+**ファイル**: `src/core/infrastructure/persistence/localStorage/LocalStorageClientRepository.ts`
 
 ```typescript
 // ✅ 依存: Application層のPort（interface）を実装
@@ -215,7 +215,7 @@ export class LocalStorageClientRepository implements IClientRepository { ... }
 
 ### Main層（DI Container）
 
-**ファイル**: `src/main/di/container.ts`
+**ファイル**: `src/core/main/di/container.ts`
 
 ```typescript
 // ✅ 唯一、具象クラスをimportできる層
@@ -306,7 +306,7 @@ console.log(events);
 ### Phase 2: Tasks Module（次のステップ）
 
 ```
-src/modules/tasks/
+src/core/modules/tasks/
 ├── domain/
 │   ├── constants/taskStatus.ts
 │   └── entities/taskEvent.ts
@@ -329,7 +329,7 @@ src/modules/tasks/
 ### Phase 7: Supabase統合
 
 ```typescript
-// src/infrastructure/persistence/supabase/SupabaseClientRepository.ts
+// src/core/infrastructure/persistence/supabase/SupabaseClientRepository.ts
 export class SupabaseClientRepository implements IClientRepository {
   async getAllClients(): Promise<Client[]> {
     const { data } = await supabase.from('clients').select('*');
@@ -349,7 +349,7 @@ switch (mode) {
 ### Phase 8: FastAPI統合
 
 ```typescript
-// src/infrastructure/external/fastapi/FastAPIClient.ts
+// src/core/infrastructure/external/fastapi/FastAPIClient.ts
 export class FastAPIClient {
   async generateContent(params: any): Promise<any> {
     const response = await fetch('/api/v1/generate', {

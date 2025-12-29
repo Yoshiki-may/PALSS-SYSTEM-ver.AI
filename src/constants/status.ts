@@ -1,6 +1,6 @@
 // Status定数（Single Source of Truth）
 // ⚠️ 互換性レイヤー: 既存コードのimportを壊さないためのre-export
-// 新規コードは src/modules/clients/domain/constants/status.ts を直接importすること
+// 新規コードは src/core/modules/clients/domain/constants/status.ts を直接importすること
 
 export {
   CLIENT_STAGE,
@@ -20,4 +20,4 @@ export {
   type ClientStage,
   type ContractStatus,
   type ClientHealthStatus,
-} from '../src/modules/clients/domain/constants/status';
+} from '../core/modules/clients/domain/constants/status';

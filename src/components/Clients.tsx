@@ -33,15 +33,15 @@ import {
   CLIENT_STAGE,
   LEGACY_STAGE,
   CONTRACT_STATUS
-} from '../src/modules/clients/domain/constants/status';
+} from '../core/modules/clients/domain/constants/status';
 import { 
   CLIENT_DISPLAY_STATUS, 
   ClientDisplayStatus 
-} from '../src/modules/clients/presentation/constants/clientDisplayStatus';
+} from '../core/modules/clients/presentation/constants/clientDisplayStatus';
 import { 
   PIPELINE_FILTER_ID, 
   PipelineFilterId 
-} from '../src/modules/clients/presentation/constants/pipelineFilterId';
+} from '../core/modules/clients/presentation/constants/pipelineFilterId';
 
 interface Client {
   id: string;

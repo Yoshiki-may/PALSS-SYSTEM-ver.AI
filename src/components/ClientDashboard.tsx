@@ -4,7 +4,7 @@ import {
   loadDashboardQueryInput,
   getCurrentUserContext,
   type AlertItem,
-} from '../src/application';
+} from '../core/application';
 
 interface ClientDashboardProps {
   onNavigate?: (view: string) => void;

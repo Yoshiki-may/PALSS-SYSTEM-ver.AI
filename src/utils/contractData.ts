@@ -11,7 +11,7 @@ import {
   ClientStage, 
   CLIENT_STAGE, 
   normalizeClientStage 
-} from '../src/modules/clients/domain/constants/status';
+} from '../core/modules/clients/domain/constants/status';
 
 export interface Contract {
   id: string;

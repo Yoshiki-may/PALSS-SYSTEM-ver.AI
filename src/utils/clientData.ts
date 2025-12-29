@@ -7,12 +7,12 @@ import { Client, addClient, getAllClients as getDBClients, getCurrentUser, setCu
 import { getOutboxItems, syncPendingOutboxItems, addOutboxItem, updateOutboxItem, deleteOutboxItem, getPendingOutboxCount, updateEntityFieldVersion, getEntityFieldVersion } from './outbox';
 import { isSupabaseAvailable } from './supabase';
 import type { Database } from '../types/database.types';
-import { STORAGE_KEYS } from '../src/infrastructure/persistence/localStorage/storage';
-import { CLIENT_STAGE, LEGACY_STAGE } from '../src/modules/clients/domain/constants/status';
-import { TASK_STATUS, type TaskStatus } from '../src/shared/domain/constants/taskStatus';
-import { APPROVAL_STATUS, type ApprovalStatus } from '../src/shared/domain/constants/approvalStatus';
-import { CONTENT_TYPE, type ContentType } from '../src/shared/domain/constants/contentType';
-import { CONTENT_STATUS, type ContentStatus } from '../src/shared/domain/constants/contentStatus';
+import { STORAGE_KEYS } from '../core/infrastructure/persistence/localStorage/storage';
+import { CLIENT_STAGE, LEGACY_STAGE } from '../core/modules/clients/domain/constants/status';
+import { TASK_STATUS, type TaskStatus } from '../core/shared/domain/constants/taskStatus';
+import { APPROVAL_STATUS, type ApprovalStatus } from '../core/shared/domain/constants/approvalStatus';
+import { CONTENT_TYPE, type ContentType } from '../core/shared/domain/constants/contentType';
+import { CONTENT_STATUS, type ContentStatus } from '../core/shared/domain/constants/contentStatus';
 
 import { normalizeTask, normalizeApproval, touchTask, touchApproval, normalizeTasks, normalizeApprovals } from './dataMigration';
 // Phase 9.3: Repository経由でデータ取得
@@ -21,7 +21,7 @@ import { getCurrentAuthUser } from './auth';
 // ✅ Step 4: generateAdditionalClients import削除（不要）
 import { getAllContracts, type Contract } from './contractData';
 // ✅ P1 AUDIT: SSOT型参照を追加
-import type { ClientStage, LegacyStage } from '../src/modules/clients/domain/constants/status';
+import type { ClientStage, LegacyStage } from '../core/modules/clients/domain/constants/status';
 
 export interface ClientBasicInfo {
   id: string;

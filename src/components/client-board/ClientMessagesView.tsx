@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react';
 import { getClientComments, addComment } from '../../utils/commentData';
 import { getCurrentAuthUser } from '../../utils/auth';
 import { getAppState } from '../../utils/appState';
-import { MEMBER_ROLE } from '../../src/shared/domain/constants/memberRole';
+import { MEMBER_ROLE } from '../../core/shared/domain/constants/memberRole';
 
 export function ClientMessagesView() {
   const [messageInput, setMessageInput] = useState('');

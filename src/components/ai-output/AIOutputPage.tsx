@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Sparkles, Download, Copy, Clock, FileText, TrendingUp } from 'lucide-react';
-import { buildAIOutputsKey, buildLegacyAIOutputsKey } from '../../src/infrastructure/persistence/localStorage/storageKeyBuilders';
+import { buildAIOutputsKey, buildLegacyAIOutputsKey } from '../../core/infrastructure/persistence/localStorage/storageKeyBuilders';
 
 interface AIOutputPageProps {
   featureId: string;

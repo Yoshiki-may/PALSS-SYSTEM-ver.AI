@@ -35,8 +35,8 @@
 | SA-06 | `/OPS_RUNBOOK.md` | doc | 運用手順書、コード参照0 | `rg "from.*OPS_RUNBOOK" --type ts` → 0件 | 運用フェーズで参照（開発では不要） | ✅ SAFE |
 | SA-07 | `/RELEASE_CHECKLIST.md` | doc | リリースチェックリスト、コード参照0 | `rg "from.*RELEASE_CHECKLIST" --type ts` → 0件 | リリース時の参照用（開発では不要） | ✅ SAFE |
 | SA-08 | `/SSOT_IMPLEMENTATION_PLAN.md` | doc | SSOT実装計画書、実装完了済み | `rg "from.*SSOT_IMPLEMENTATION_PLAN" --type ts` → 0件（docs/のみ参照） | 実装完了（docs/SSOT_REGISTRY.md が正本） | ✅ SAFE |
-| SA-09 | `/PHASE_A_IMPLEMENTATION_REPORT.md` | doc | Phase A完了レポート、実装完了済み | `rg "from.*PHASE_A_IMPLEMENTATION_REPORT" --type ts` → 0件 | 実装完了（src/modules/ に反映済み） | ✅ SAFE |
-| SA-10 | `/P0-3-SUMMARY.md` | doc | P0-P3サマリー、実装完了済み | `rg "from.*P0-3-SUMMARY" --type ts` → 0件 | 実装完了（src/modules/ に反映済み） | ✅ SAFE |
+| SA-09 | `/PHASE_A_IMPLEMENTATION_REPORT.md` | doc | Phase A完了レポート、実装完了済み | `rg "from.*PHASE_A_IMPLEMENTATION_REPORT" --type ts` → 0件 | 実装完了（src/core/modules/ に反映済み） | ✅ SAFE |
+| SA-10 | `/P0-3-SUMMARY.md` | doc | P0-P3サマリー、実装完了済み | `rg "from.*P0-3-SUMMARY" --type ts` → 0件 | 実装完了（src/core/modules/ に反映済み） | ✅ SAFE |
 | SA-11 | `/CLEANUP_ANALYSIS_REPORT.md` | doc | クリーンアップ解析レポート、実施済み | `rg "from.*CLEANUP_ANALYSIS" --type ts` → 0件 | 実施完了（不要） | ✅ SAFE |
 | SA-12 | `/CLEANUP_EXECUTION_GUIDE.md` | doc | クリーンアップ実行ガイド、実施済み | `rg "from.*CLEANUP_EXECUTION" --type ts` → 0件 | 実施完了（不要） | ✅ SAFE |
 | SA-13 | `/CLEANUP_COMPLETION_REPORT.md` | doc | クリーンアップ完了レポート、実施済み | `rg "from.*CLEANUP_COMPLETION" --type ts` → 0件 | 実施完了（不要） | ✅ SAFE |
@@ -52,13 +52,13 @@
 
 | id | path | type | reason | evidence | status | risk |
 |----|------|------|--------|----------|--------|------|
-| NR-01 | `/types/` | code | 7件参照（旧Repository/utils から）、src/へ移行中 | `rg "from.*['\"]../types" --type ts` → 7件（MockRepository, SupabaseRepository, interfaces, autoPull, syncManager, userProfile） | 移行中（src/shared/domain/types/ へ） | ⚠️ REVIEW |
-| NR-02 | `/repositories/` | code | 2件参照（syncManager.ts から）、src/へ移行中 | `rg "from.*['\"]../repositories" --type ts` → 2件（syncManager.ts のみ） | 移行中（src/modules/clients/application/ports/ へ） | ⚠️ REVIEW |
+| NR-01 | `/types/` | code | 7件参照（旧Repository/utils から）、src/へ移行中 | `rg "from.*['\"]../types" --type ts` → 7件（MockRepository, SupabaseRepository, interfaces, autoPull, syncManager, userProfile） | 移行中（src/core/shared/domain/types/ へ） | ⚠️ REVIEW |
+| NR-02 | `/repositories/` | code | 2件参照（syncManager.ts から）、src/へ移行中 | `rg "from.*['\"]../repositories" --type ts` → 2件（syncManager.ts のみ） | 移行中（src/core/modules/clients/application/ports/ へ） | ⚠️ REVIEW |
 | NR-03 | `/usecases/` | code | ドキュメントのみ参照（実コード0）、src/へ移行完了 | `rg "from.*['\"]./usecases" --type ts` → 0件（MD内のみ） | 移行完了の可能性（要確認） | ⚠️ REVIEW |
-| NR-04 | `/constants/status.ts` | code | 1件参照（Clients.tsx から）、src/へ移行中 | `rg "from.*['\"]../constants/status" --type tsx` → 1件（Clients.tsx L36） | 移行中（src/modules/clients/domain/constants/status.ts へ） | ⚠️ REVIEW |
+| NR-04 | `/constants/status.ts` | code | 1件参照（Clients.tsx から）、src/へ移行中 | `rg "from.*['\"]../constants/status" --type tsx` → 1件（Clients.tsx L36） | 移行中（src/core/modules/clients/domain/constants/status.ts へ） | ⚠️ REVIEW |
 
 **推奨アクション（NEEDS_REVIEW）**:
-1. NR-01〜NR-04 の参照元を `/src/modules/` の新実装へ置換
+1. NR-01〜NR-04 の参照元を `/src/core/modules/` の新実装へ置換
 2. 置換完了後、再度参照0を確認してから SAFE_ARCHIVE へ格上げ
 3. 段階的移行（P4以降のフェーズで対応）
 
@@ -84,7 +84,7 @@
 |----------|-------|--------|
 | **正本ドキュメント** | `/docs/SSOT_REGISTRY.md`, `/docs/ARCHITECTURE_GUARDRAILS.md`, `/docs/CODING_STANDARDS.md`, `/docs/AUDIT_PLAYBOOK.md`, `/docs/MODE_AB_PLAYBOOK.md` | 正本（Guidelines.md から参照） |
 | **規約** | `/guidelines/Guidelines.md` | 最優先の実行ルール |
-| **新アーキテクチャ** | `/src/modules/**`, `/src/infrastructure/**`, `/src/main/**`, `/src/shared/**` | Clean Architecture実装（SSOT源泉） |
+| **新アーキテクチャ** | `/src/core/modules/**`, `/src/core/infrastructure/**`, `/src/core/main/**`, `/src/core/shared/**` | Clean Architecture実装（SSOT源泉） |
 | **UI層** | `/components/**`, `/App.tsx` | Presentation層（現役） |
 | **現役utils** | `/utils/mockDatabase.ts` (13件参照), `/utils/storage.ts` (3件参照), `/utils/autoPull.ts` (App.tsx), `/utils/clientData.ts`, `/utils/contractData.ts` 等 | 移行中だが現役使用中 |
 | **ビルド/起動** | `/styles/globals.css`, `/openapi.yaml` | 必須ファイル |
@@ -138,7 +138,7 @@ archive/
 ## Reason（理由）
 
 PALSS SYSTEMは以下の大規模改修を完了しました：
-1. Clean Architecture完全移行（/src/modules/ 配下へ）
+1. Clean Architecture完全移行（/src/core/modules/ 配下へ）
 2. SSOT/SEI仕様完全準拠（kebab固定、定数参照、Usecase統制）
 3. P1〜P3実装完了（stage/owner/name/monthlyFee変更のUsecase統制）
 
@@ -230,10 +230,10 @@ rg "testDataGenerator" --type ts --type tsx
 
 ```bash
 # P4以降のフェーズで段階的に移行
-# 1. /types/ → /src/shared/domain/types/ への参照置換
-# 2. /repositories/ → /src/modules/clients/application/ports/ への参照置換
-# 3. /usecases/ → /src/modules/clients/application/usecases/ への参照置換（完了済みの可能性）
-# 4. /constants/status.ts → /src/modules/clients/domain/constants/status.ts への参照置換
+# 1. /types/ → /src/core/shared/domain/types/ への参照置換
+# 2. /repositories/ → /src/core/modules/clients/application/ports/ への参照置換
+# 3. /usecases/ → /src/core/modules/clients/application/usecases/ への参照置換（完了済みの可能性）
+# 4. /constants/status.ts → /src/core/modules/clients/domain/constants/status.ts への参照置換
 
 # 移行完了後、再度参照0確認してアーカイブ
 ```

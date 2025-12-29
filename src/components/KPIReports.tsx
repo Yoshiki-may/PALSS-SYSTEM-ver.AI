@@ -3,10 +3,10 @@ import { useState, useEffect } from 'react';
 import { getCurrentUser, getAllUsers } from '../utils/mockDatabase';
 import { getAllClients } from '../utils/clientData';
 import { getAllContracts } from '../utils/contractData';
-import { CLIENT_STAGE } from '../src/modules/clients/domain/constants/status';
-import { MEMBER_ROLE } from '../src/shared/domain/constants/memberRole';
-import { executeDashboardQuery } from '../src/application/query/DashboardQueryService';
-import { executeOrganizationQuery } from '../src/application'; // RM-ORG-001: OrganizationQueryService追加
+import { CLIENT_STAGE } from '../core/modules/clients/domain/constants/status';
+import { MEMBER_ROLE } from '../core/shared/domain/constants/memberRole';
+import { executeDashboardQuery } from '../core/application/query/DashboardQueryService';
+import { executeOrganizationQuery } from '../core/application'; // RM-ORG-001: OrganizationQueryService追加
 
 interface KPIMetric {
   id: string;

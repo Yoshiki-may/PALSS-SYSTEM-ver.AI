@@ -4,7 +4,7 @@ import {
   LEGACY_STAGE,
   ContractStatus,
   normalizeClientStage
-} from '../src/modules/clients/domain/constants/status';
+} from '../core/modules/clients/domain/constants/status';
 
 // Reverse mapping: UI pipeline ID → SSOT status (for saving)
 const getStatusFromUIPipelineId = (uiId: string): ContractStatus => {

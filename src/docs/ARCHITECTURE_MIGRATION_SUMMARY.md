@@ -10,28 +10,28 @@
 ### 新規作成ファイル: 11件
 
 ```
-src/modules/clients/domain/constants/status.ts
-src/modules/clients/domain/entities/clientEvent.ts
-src/shared/domain/types/actor.ts
-src/modules/clients/application/ports/IClientRepository.ts
-src/modules/clients/application/ports/IClientEventRepository.ts
-src/modules/clients/application/usecases/ClientUsecase.ts
-src/modules/clients/adapters/controllers/useClientUsecases.ts
-src/infrastructure/persistence/localStorage/storage.ts
-src/infrastructure/persistence/localStorage/LocalStorageClientRepository.ts
-src/infrastructure/persistence/localStorage/LocalStorageClientEventRepository.ts
-src/main/di/container.ts
+src/core/modules/clients/domain/constants/status.ts
+src/core/modules/clients/domain/entities/clientEvent.ts
+src/core/shared/domain/types/actor.ts
+src/core/modules/clients/application/ports/IClientRepository.ts
+src/core/modules/clients/application/ports/IClientEventRepository.ts
+src/core/modules/clients/application/usecases/ClientUsecase.ts
+src/core/modules/clients/adapters/controllers/useClientUsecases.ts
+src/core/infrastructure/persistence/localStorage/storage.ts
+src/core/infrastructure/persistence/localStorage/LocalStorageClientRepository.ts
+src/core/infrastructure/persistence/localStorage/LocalStorageClientEventRepository.ts
+src/core/main/di/container.ts
 ```
 
 ### re-export互換性レイヤー: 6件
 
 ```
-constants/status.ts → src/modules/clients/domain/constants/status.ts
-types/actor.ts → src/shared/domain/types/actor.ts
-types/event.ts → src/modules/clients/domain/entities/clientEvent.ts
-usecases/clientUsecase.ts → src/modules/clients/application/usecases/ClientUsecase.ts
-repositories/MockClientEventRepository.ts → src/infrastructure/persistence/localStorage/LocalStorageClientEventRepository.ts
-utils/storage.ts → src/infrastructure/persistence/localStorage/storage.ts
+constants/status.ts → src/core/modules/clients/domain/constants/status.ts
+types/actor.ts → src/core/shared/domain/types/actor.ts
+types/event.ts → src/core/modules/clients/domain/entities/clientEvent.ts
+usecases/clientUsecase.ts → src/core/modules/clients/application/usecases/ClientUsecase.ts
+repositories/MockClientEventRepository.ts → src/core/infrastructure/persistence/localStorage/LocalStorageClientEventRepository.ts
+utils/storage.ts → src/core/infrastructure/persistence/localStorage/storage.ts
 ```
 
 ### ドキュメント: 3件

@@ -6,8 +6,8 @@ import { useState, useEffect } from 'react';
 import { User, Check } from 'lucide-react';
 import { getAllTeamMembers, getCurrentUser } from '../utils/mockDatabase';
 import type { User as UserType } from '../utils/mockDatabase';
-import { MEMBER_ROLE } from '../src/shared/domain/constants/memberRole';
-import { useClientUsecases } from '../src/modules/clients/adapters/controllers/useClientUsecases';
+import { MEMBER_ROLE } from '../core/shared/domain/constants/memberRole';
+import { useClientUsecases } from '../core/modules/clients/adapters/controllers/useClientUsecases';
 import { toast } from './ui/Toast';
 
 interface ClientAssignmentProps {

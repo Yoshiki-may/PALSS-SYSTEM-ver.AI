@@ -36,22 +36,22 @@ CP4 Step B「提案1-2: alerts表示UI」を実装しました。
 #### 変更1: import追加
 
 ```diff
-+import type { AlertItem } from '../../src/application/query/DashboardQueryService';
++import type { AlertItem } from '../../src/core/application/query/DashboardQueryService';
 ```
 #### 変更1: import追加（export集約経由）
 
 ```diff
--import { executeDashboardQuery } from '../../src/application/query/DashboardQueryService';
--import { getClientEvents } from '../../src/application/query/getClientEvents';
--import type { AlertItem } from '../../src/application/query/DashboardQueryService';
+-import { executeDashboardQuery } from '../../src/core/application/query/DashboardQueryService';
+-import { getClientEvents } from '../../src/core/application/query/getClientEvents';
+-import type { AlertItem } from '../../src/core/application/query/DashboardQueryService';
 +import { 
 +  executeDashboardQuery,
 +  getClientEvents,
 +  type AlertItem,
-+} from '../../src/application';
++} from '../../src/core/application';
 ```
 
-**Note**: src/application/index.ts でexport集約（相対パスでsrc/を跨ぐimport問題を回避）
+**Note**: src/core/application/index.ts でexport集約（相対パスでsrc/を跨ぐimport問題を回避）
 
 #### 変更2: state追加
 
@@ -309,7 +309,7 @@ $ rg 'AlertItem|getClientEvents|executeDashboardQuery' components/direction-boar
 
 ## 6. docsログ保存先
 
-- **本REPORT**: `/docs/reports/REPORT_2025-12-27_CP4B_1-2_AlertsUI.md` ✅
+- **本REPORT**: `/docs/_archive/2025-12/reports/REPORT_2025-12-27_CP4B_1-2_AlertsUI.md` ✅
 - **ROADMAP更新**: `/docs/ROADMAP.md` Execution Log に CP4 Step B（提案1-2: alerts表示UI）完了を追記予定
 
 ---

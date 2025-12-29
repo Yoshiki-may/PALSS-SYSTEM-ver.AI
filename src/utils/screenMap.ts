@@ -1,7 +1,7 @@
 // Phase 6: Screen Map Definition
 // 全画面の定義と遷移情報
 
-import { MEMBER_ROLE } from '../src/shared/domain/constants/memberRole';
+import { MEMBER_ROLE } from '../core/shared/domain/constants/memberRole';
 
 export interface ScreenDefinition {
   id: string;

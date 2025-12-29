@@ -31,6 +31,7 @@
 | **[SSOT_SEI_GAP_ANALYSIS.md](SSOT_SEI_GAP_ANALYSIS.md)** | SSOT/SEI仕様ギャップ分析 | 移行前の分析結果 |
 | **[SSOT_SEI_IMPLEMENTATION_REPORT.md](SSOT_SEI_IMPLEMENTATION_REPORT.md)** | SSOT/SEI仕様実装レポート | 実装完了の証跡 |
 | **[KEBAB_ELIMINATION_PROGRESS.md](KEBAB_ELIMINATION_PROGRESS.md)** | kebab直書き撲滅進捗レポート | 撲滅作戦の進捗 |
+| **[reports/REPORTS_SUMMARY_2025-12.md](reports/REPORTS_SUMMARY_2025-12.md)** | 2025-12レポート索引（集約） | 過去レポートの参照入口 |
 
 ---
 
@@ -41,14 +42,14 @@
 ```mermaid
 graph LR
     A[SSOT値追加の必要性発生] --> B[SSOT_REGISTRY.md を更新]
-    B --> C[src/modules/.../domain/constants/ に定数追加]
+    B --> C[src/core/modules/.../domain/constants/ に定数追加]
     C --> D[Usecase実装]
     D --> E[AUDIT_PLAYBOOK.md で監査]
 ```
 
 **更新対象**:
 1. `SSOT_REGISTRY.md` — 新規SSOT値を追加（kebab値・定数名・Type・マッピング）
-2. `src/modules/.../domain/constants/status.ts` 等 — 定数定義を追加
+2. `src/core/modules/.../domain/constants/status.ts` 等 — 定数定義を追加
 3. （必要に応じて）`CODING_STANDARDS.md` — 新規規約を追加
 
 ### 【B】新規モジュール作成時（新規Domain/Usecase等）
@@ -63,7 +64,7 @@ graph LR
 
 **更新対象**:
 1. `ARCHITECTURE_GUARDRAILS.md` — （必要に応じて）新規層・配置ルールを追記
-2. 実装（src/modules/配下）
+2. 実装（src/core/modules/配下）
 
 ### 【C】Phase完了時（P1, P2, P3等）
 
@@ -103,7 +104,7 @@ graph LR
 
 | 迷っている内容 | 参照先（優先順） |
 |-------------|----------------|
-| **SSOT値の追加・確認** | 1. `SSOT_REGISTRY.md` → 2. `src/modules/.../domain/constants/` |
+| **SSOT値の追加・確認** | 1. `SSOT_REGISTRY.md` → 2. `src/core/modules/.../domain/constants/` |
 | **保存値のリネーム可否** | 1. `Guidelines.md` (禁止) → 2. `SSOT_REGISTRY.md` (移行手順) |
 | **直書き禁止の確認** | 1. `CODING_STANDARDS.md` → 2. `SSOT_REGISTRY.md` |
 | **Usecase統制の確認** | 1. `Guidelines.md` (1.3 書き込み口) → 2. `ARCHITECTURE_GUARDRAILS.md` |
@@ -134,6 +135,7 @@ graph LR
 | `ERD.md`, `RLS_POLICY.md`, `SECURITY_BASELINE.md` | Phase 1-9完了、実装完了 | 参照のみ（復元不要） |
 | `schema_final.sql`, `rls_final.sql`, `seed_minimal.sql` | 実装済み（/supabase/に反映） | 参照のみ |
 | `Attributions.md`, `Guidelines.md`, `README.md` | 旧版（更新済み） | 参照のみ |
+| `reports/` | 2025-12の過去レポートを集約 | 参照のみ（索引は /docs/reports/REPORTS_SUMMARY_2025-12.md） |
 
 ### `/archive/2025-12-27_ssot-refactor/`
 
@@ -155,9 +157,9 @@ graph LR
 |----------|--------|
 | **kebab-case** | SSOT_REGISTRY.md, CODING_STANDARDS.md |
 | **UPPER_SNAKE** | SSOT_REGISTRY.md, CODING_STANDARDS.md |
-| **ClientStage** | SSOT_REGISTRY.md, src/modules/clients/domain/constants/status.ts |
-| **ClientEvent** | SSOT_REGISTRY.md, src/modules/clients/domain/entities/clientEvent.ts |
-| **Storage Keys** | SSOT_REGISTRY.md, src/infrastructure/persistence/localStorage/storage.ts |
+| **ClientStage** | SSOT_REGISTRY.md, src/core/modules/clients/domain/constants/status.ts |
+| **ClientEvent** | SSOT_REGISTRY.md, src/core/modules/clients/domain/entities/clientEvent.ts |
+| **Storage Keys** | SSOT_REGISTRY.md, src/core/infrastructure/persistence/localStorage/storage.ts |
 | **Usecase統制** | Guidelines.md (1.3), ARCHITECTURE_GUARDRAILS.md |
 | **依存方向** | ARCHITECTURE_GUARDRAILS.md, Guidelines.md (2.2) |
 | **normalize** | CODING_STANDARDS.md, SSOT_REGISTRY.md |
@@ -197,9 +199,9 @@ graph LR
 ## 🔗 関連リンク
 
 - **Guidelines.md**: [/guidelines/Guidelines.md](/guidelines/Guidelines.md)
-- **SSOT源泉**: `/src/modules/clients/domain/constants/status.ts`
-- **Storage Keys**: `/src/infrastructure/persistence/localStorage/storage.ts`
-- **DI Container**: `/src/main/di/container.ts`
+- **SSOT源泉**: `/src/core/modules/clients/domain/constants/status.ts`
+- **Storage Keys**: `/src/core/infrastructure/persistence/localStorage/storage.ts`
+- **DI Container**: `/src/core/main/di/container.ts`
 
 ---
 

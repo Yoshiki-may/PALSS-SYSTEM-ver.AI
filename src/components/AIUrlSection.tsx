@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Sparkles, ExternalLink, Copy, Check, Clock, AlertCircle } from 'lucide-react';
-import { buildAIUrlGeneratedAtKey, buildLegacyAIUrlGeneratedAtKey } from '../src/infrastructure/persistence/localStorage/storageKeyBuilders';
+import { buildAIUrlGeneratedAtKey, buildLegacyAIUrlGeneratedAtKey } from '../core/infrastructure/persistence/localStorage/storageKeyBuilders';
 
 interface AIUrlSectionProps {
   clientId: string;

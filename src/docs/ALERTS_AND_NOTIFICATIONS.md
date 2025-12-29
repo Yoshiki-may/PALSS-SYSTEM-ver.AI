@@ -156,7 +156,7 @@ MVP:
 
 ### 7.3 実装箇所
 
-- **型定義**: `src/application/query/DashboardQueryService.ts` 内に AlertItem interface追加
+- **型定義**: `src/core/application/query/DashboardQueryService.ts` 内に AlertItem interface追加
 - **Alert生成関数**: `buildDerivedAlerts()` を DashboardQueryService 内または helper に実装
 - **Query output拡張**: `DashboardQueryOutput` に `alerts: AlertItem[]` 追加
 - **各role Query**: Sales/Direction/Support/Client の Query 実行時に alerts を含めて返す

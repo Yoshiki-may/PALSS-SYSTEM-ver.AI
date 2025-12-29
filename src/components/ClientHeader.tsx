@@ -11,12 +11,12 @@ import {
   LEGACY_STAGE,
   ContractStatus,
   normalizeClientStage
-} from '../src/modules/clients/domain/constants/status';
+} from '../core/modules/clients/domain/constants/status';
 import { 
   CLIENT_DISPLAY_STATUS, 
   ClientDisplayStatus 
-} from '../src/modules/clients/presentation/constants/clientDisplayStatus';
-import { useClientUsecases } from '../src/modules/clients/adapters/controllers/useClientUsecases';
+} from '../core/modules/clients/presentation/constants/clientDisplayStatus';
+import { useClientUsecases } from '../core/modules/clients/adapters/controllers/useClientUsecases';
 import type { User } from '../utils/mockDatabase';
 
 // Contract status display mapping (UI select value → label)

@@ -8,8 +8,8 @@ import { getAllTeamMembers, getCurrentUser } from '../utils/mockDatabase';
 import { getAllClients } from '../utils/clientData';
 import type { User } from '../utils/mockDatabase';
 import type { ClientData } from '../utils/clientData';
-import { MEMBER_ROLE } from '../src/shared/domain/constants/memberRole';
-import { useUserUsecases } from '../src/modules/users/adapters/controllers/useUserUsecases';
+import { MEMBER_ROLE } from '../core/shared/domain/constants/memberRole';
+import { useUserUsecases } from '../core/modules/users/adapters/controllers/useUserUsecases';
 import { toast } from './ui/Toast';
 
 /**

@@ -57,7 +57,7 @@ import { getCurrentAuthUser } from '../../utils/auth';
 import { getClientContract, addContract, updateContract, Contract } from '../../utils/contractData';
 import { ContractModal } from '../ContractModal';
 import { AIAnalysisTab } from '../client-detail/AIAnalysisTab';
-import { MEMBER_ROLE } from '../../src/shared/domain/constants/memberRole';
+import { MEMBER_ROLE } from '../../core/shared/domain/constants/memberRole';
 
 interface DirectionClientDetailProps {
   clientId?: string;

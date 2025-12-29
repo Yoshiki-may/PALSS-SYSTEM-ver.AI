@@ -2,8 +2,8 @@
 // Phase 4: Task/Approvalの不足フィールドを補完する
 
 import { ClientTask, ClientApproval } from './clientData';
-import { TASK_STATUS } from '../src/shared/domain/constants/taskStatus';
-import { APPROVAL_STATUS } from '../src/shared/domain/constants/approvalStatus';
+import { TASK_STATUS } from '../core/shared/domain/constants/taskStatus';
+import { APPROVAL_STATUS } from '../core/shared/domain/constants/approvalStatus';
 
 /**
  * タスクIDからハッシュ値を生成（2-10の範囲）

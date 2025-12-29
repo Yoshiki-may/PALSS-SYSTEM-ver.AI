@@ -9,7 +9,7 @@ import { getAppState, setSelectedClientId, setSelectedClientIdForBoard, resetApp
 import { getAllUsers, getCurrentUser, setCurrentUser } from '../../utils/mockDatabase';
 import { storage, STORAGE_KEYS } from '../../utils/storage';
 // ✅ P4 Dev整備: Test Data Generator再実装（SSOT準拠）
-// 健全なimportパス: src/dev/index.ts 経由で参照
+// 健全なimportパス: src/core/dev/index.ts 経由で参照
 import { 
   generateStagnantTask, 
   generateOverdueTask, 
@@ -20,11 +20,11 @@ import {
   generateDistantRenewalContract, 
   generateOnTimeCompletedTask, 
   generateOverdueCompletedTask 
-} from '../../src/dev';
+} from '../../core/dev';
 // ✅ Mode AB Step A: SSOT準拠（役割ラベル定数参照）
-import { MEMBER_ROLE, MEMBER_ROLE_LABEL } from '../../src/shared/domain/constants/memberRole';
+import { MEMBER_ROLE, MEMBER_ROLE_LABEL } from '../../core/shared/domain/constants/memberRole';
 // ✅ Mode AB Step B: ユーザーグルーピングヘルパー
-import { groupUsersByRole } from '../../src/dev/utils/userGrouping';
+import { groupUsersByRole } from '../../core/dev/utils/userGrouping';
 import { getAllComments, seedCommentsIfEmpty, clearAllComments } from '../../utils/commentData';
 import { getAllContracts, seedContractsIfEmpty, clearAllContracts } from '../../utils/contractData';
 import { SCREEN_MAP, BOARD_LABELS, CATEGORY_LABELS, searchScreens, getAllBoards, getAllCategories } from '../../utils/screenMap';

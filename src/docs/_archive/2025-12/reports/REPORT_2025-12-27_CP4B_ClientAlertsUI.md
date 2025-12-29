@@ -315,7 +315,7 @@ $ rg 'from.*application' components/ClientDashboard.tsx
 
 - ✅ `/docs/ROADMAP.md` — Execution Log に「CP4B_CLIENT_ALERTS_UI 開始」追記済み
 - ✅ `/docs/DASHBOARD_CARDS_CATALOG.md` — Client実装範囲追記済み
-- ✅ `/docs/reports/REPORT_2025-12-27_CP4B_ClientAlertsUI.md` — 本REPORT
+- ✅ `/docs/_archive/2025-12/reports/REPORT_2025-12-27_CP4B_ClientAlertsUI.md` — 本REPORT
 
 ### 🔄 残件（別タスク）
 

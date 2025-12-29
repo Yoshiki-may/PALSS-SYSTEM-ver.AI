@@ -5,8 +5,8 @@ import { getAllTasks, getAllApprovals, ClientTask, Approval } from './clientData
 import { getAllContracts, Contract } from './contractData';
 import { getQAConfig } from './qaConfig';
 import { normalizeTasks, normalizeApprovals } from './dataMigration';
-import { TASK_STATUS } from '../src/shared/domain/constants/taskStatus';
-import { APPROVAL_STATUS } from '../src/shared/domain/constants/approvalStatus';
+import { TASK_STATUS } from '../core/shared/domain/constants/taskStatus';
+import { APPROVAL_STATUS } from '../core/shared/domain/constants/approvalStatus';
 
 // ========================
 // Direction KPI

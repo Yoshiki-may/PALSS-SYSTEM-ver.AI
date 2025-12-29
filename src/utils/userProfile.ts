@@ -4,8 +4,8 @@
 import { getSupabaseClient } from './supabase';
 import { getCurrentUser, setCurrentUser } from './mockDatabase';
 import type { User } from '../types';
-import { STORAGE_KEYS, SYSTEM_STORAGE_KEYS } from '../src/infrastructure/persistence/localStorage/storage';
-import { MEMBER_ROLE, type MemberRole } from '../src/shared/domain/constants/memberRole';
+import { STORAGE_KEYS, SYSTEM_STORAGE_KEYS } from '../core/infrastructure/persistence/localStorage/storage';
+import { MEMBER_ROLE, type MemberRole } from '../core/shared/domain/constants/memberRole';
 
 // ==============================
 // Types

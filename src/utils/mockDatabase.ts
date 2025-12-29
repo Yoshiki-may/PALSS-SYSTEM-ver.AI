@@ -1,6 +1,6 @@
 // Mock Database for testing cross-account data sharing
 import { storage, STORAGE_KEYS } from './storage';
-import { MEMBER_ROLE, type MemberRole } from '../src/shared/domain/constants/memberRole';
+import { MEMBER_ROLE, type MemberRole } from '../core/shared/domain/constants/memberRole';
 
 export interface User {
   id: string;

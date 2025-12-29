@@ -73,7 +73,7 @@ CP4 Step B（Sales Alerts UI 展開）として、SalesBoard.tsx にDerived Aler
 +  executeDashboardQuery,
 +  getClientEvents,
 +  type AlertItem,
-+} from '../src/application';
++} from '../src/core/application';
 +import { getCurrentUser } from '../utils/mockDatabase';
 ```
 
@@ -259,7 +259,7 @@ $ rg '['\"](active|pending|completed|approved|rejected)['\"]\s*(===|!==|==|!=)' 
 
 - ✅ `/docs/ROADMAP.md` — Execution Log に「CP4B_SALES_ALERTS_UI 開始」追記
 - ✅ `/docs/DASHBOARD_CARDS_CATALOG.md` — CP4: Alerts Section に Sales実装範囲追記
-- ✅ `/docs/reports/REPORT_2025-12-27_CP4B_SalesAlertsUI.md` — 本REPORT
+- ✅ `/docs/_archive/2025-12/reports/REPORT_2025-12-27_CP4B_SalesAlertsUI.md` — 本REPORT
 
 ### 🔄 残件（別タスク）
 
@@ -412,12 +412,12 @@ const queryResult = executeDashboardQuery({
 - SalesBoard.tsx は Application層経由で取得
 
 **新規ファイル**:
-- `/src/application/auth/getCurrentUserContext.ts`
+- `/src/core/application/auth/getCurrentUserContext.ts`
   - getCurrentUserContext(): UserContext | null
   - storage優先（localStorage.getItem(STORAGE_KEYS.CURRENT_USER)）
   - fallback: mockDatabase.getCurrentUser()（互換性維持）
 
-**src/application/index.ts export追加**:
+**src/core/application/index.ts export追加**:
 ```typescript
 export { getCurrentUserContext, type UserContext } from './auth/getCurrentUserContext';
 ```
@@ -430,7 +430,7 @@ export { getCurrentUserContext, type UserContext } from './auth/getCurrentUserCo
 +  getClientEvents,
 +  getCurrentUserContext,
 +  type AlertItem,
-+} from '../src/application';
++} from '../src/core/application';
 ```
 
 ### 検証結果（Hotfix）
@@ -455,9 +455,9 @@ export { getCurrentUserContext, type UserContext } from './auth/getCurrentUserCo
 ### 修正ファイル（Hotfix）
 
 - ✅ `/components/SalesBoard.tsx` — Query入力統一 + getCurrentUserContext使用
-- ✅ `/src/application/auth/getCurrentUserContext.ts` — 新規作成（storage優先helper）
-- ✅ `/src/application/index.ts` — getCurrentUserContext export追加
-- ✅ `/docs/reports/REPORT_2025-12-27_CP4B_SalesAlertsUI.md` — Amendment追記（本セクション）
+- ✅ `/src/core/application/auth/getCurrentUserContext.ts` — 新規作成（storage優先helper）
+- ✅ `/src/core/application/index.ts` — getCurrentUserContext export追加
+- ✅ `/docs/_archive/2025-12/reports/REPORT_2025-12-27_CP4B_SalesAlertsUI.md` — Amendment追記（本セクション）
 - ✅ `/docs/ROADMAP.md` — Execution Log追記（CP4B_SALES_ALERTS_UI Hotfix）
 
 ### Gate更新（Hotfix）

@@ -16,7 +16,7 @@ Scope: Persisted values + branching enums + storage keys + key builders + audit 
 ---
 
 ## 1) Clients SSOT (CONFIRMED)
-Source: `/src/modules/clients/domain/constants/status.ts`
+Source: `/src/core/modules/clients/domain/constants/status.ts`
 
 ### 1.1 Client Stage (SSOT / Persisted)
 Const: CLIENT_STAGE (kebab fixed, immutable)

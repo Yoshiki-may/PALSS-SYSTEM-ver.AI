@@ -32,7 +32,7 @@
 
 ### 1. SSOT定数の完成
 
-**ファイル**: `src/modules/clients/domain/constants/status.ts`
+**ファイル**: `src/core/modules/clients/domain/constants/status.ts`
 
 #### 追加された定数
 
@@ -126,7 +126,7 @@ export const EVALUATION_REASON_TAG_LABELS = { ... };
 
 ### 2. Domain層の整備
 
-**ファイル**: `src/modules/clients/domain/entities/clientEvent.ts`
+**ファイル**: `src/core/modules/clients/domain/entities/clientEvent.ts`
 
 #### ClientEvent型の拡張
 
@@ -162,7 +162,7 @@ export interface ClientEvent {
 
 ### 3. Usecase層の拡張
 
-**ファイル**: `src/modules/clients/application/usecases/ClientUsecase.ts`
+**ファイル**: `src/core/modules/clients/application/usecases/ClientUsecase.ts`
 
 #### 新規追加されたメソッド
 
@@ -196,7 +196,7 @@ async transitionStage(params) {
 
 ### 4. Adapters層の拡張
 
-**ファイル**: `src/modules/clients/adapters/controllers/useClientUsecases.ts`
+**ファイル**: `src/core/modules/clients/adapters/controllers/useClientUsecases.ts`
 
 #### 新規公開メソッド
 
@@ -265,7 +265,7 @@ if (client.contractStatus === 'palss-ai') { ... }
 #### After（準拠）
 ```tsx
 // ✅ GOOD: SSOT定数参照
-import { CLIENT_STAGE, CONTRACT_STATUS_LABELS } from '../src/modules/clients/domain/constants/status';
+import { CLIENT_STAGE, CONTRACT_STATUS_LABELS } from '../src/core/modules/clients/domain/constants/status';
 
 if (client.contractStatus === CLIENT_STAGE.PALSS_AI) { ... }
 <option value={CLIENT_STAGE.PROPOSAL}>
@@ -313,19 +313,19 @@ Phase 2.5: 検証
 
 ```
 Phase 3.1: AIOutputRepository Interface作成
-  - src/modules/ai/application/ports/IAIOutputRepository.ts
+  - src/core/modules/ai/application/ports/IAIOutputRepository.ts
 
 Phase 3.2: AIOutputUsecase作成
   - saveAIOutput(clientId, type, content, ...)
 
 Phase 3.3: LocalStorageAIOutputRepository実装
-  - src/infrastructure/persistence/localStorage/LocalStorageAIOutputRepository.ts
+  - src/core/infrastructure/persistence/localStorage/LocalStorageAIOutputRepository.ts
 
 Phase 3.4: DI Container統合
-  - src/main/di/container.ts
+  - src/core/main/di/container.ts
 
 Phase 3.5: Hook作成
-  - src/modules/ai/adapters/controllers/useAIOutputUsecases.ts
+  - src/core/modules/ai/adapters/controllers/useAIOutputUsecases.ts
 
 Phase 3.6: AIOutputPage.tsx修正
   - const { saveAIOutput } = useAIOutputUsecases();
@@ -363,7 +363,7 @@ interface MigrationRequirements {
 
 ```
 Phase 4.1: Migration Core実装
-  - src/infrastructure/migration/dataMigration.ts
+  - src/core/infrastructure/migration/dataMigration.ts
   - STORAGE_SCHEMA_VERSION定数
   - validateClientStage()
   - validateEventType()
@@ -422,10 +422,10 @@ Phase 4.5: 検証
 
 | # | ファイルパス | 変更内容 | 行数変更 |
 |---|-------------|---------|---------|
-| 1 | `src/modules/clients/domain/constants/status.ts` | SSOT定数追加 | +120行 |
-| 2 | `src/modules/clients/domain/entities/clientEvent.ts` | Event型拡張 | +20行 |
-| 3 | `src/modules/clients/application/usecases/ClientUsecase.ts` | Usecase拡張+Gate | +150行 |
-| 4 | `src/modules/clients/adapters/controllers/useClientUsecases.ts` | Hook拡張 | +60行 |
+| 1 | `src/core/modules/clients/domain/constants/status.ts` | SSOT定数追加 | +120行 |
+| 2 | `src/core/modules/clients/domain/entities/clientEvent.ts` | Event型拡張 | +20行 |
+| 3 | `src/core/modules/clients/application/usecases/ClientUsecase.ts` | Usecase拡張+Gate | +150行 |
+| 4 | `src/core/modules/clients/adapters/controllers/useClientUsecases.ts` | Hook拡張 | +60行 |
 
 **合計変更**: +350行
 

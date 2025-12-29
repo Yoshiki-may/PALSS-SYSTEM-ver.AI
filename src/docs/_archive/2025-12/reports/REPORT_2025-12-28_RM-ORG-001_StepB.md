@@ -24,7 +24,7 @@ RM-ORG-001 Step B（Executive Dashboard OrganizationQueryService連携）とし�
 - UI→Infrastructure直import禁止（Application helper必要）
 
 **対応内容**:
-- src/application/query/loadOrganizationQueryInput.ts 新設（UIがutils直importしないためのhelper）
+- src/core/application/query/loadOrganizationQueryInput.ts 新設（UIがutils直importしないためのhelper）
 - ExecutiveDashboard.tsx の2カード（月間売上、アクティブクライアント）を実データ化
 - Trendsセクション追加（MRR比較グラフ、Stage distributionグラフ）
 - 既存レイアウト維持（KPIカード→Alerts→Trends→Board Stats→Activities）
@@ -73,7 +73,7 @@ RM-ORG-001 Step B（Executive Dashboard OrganizationQueryService連携）とし�
 
 ### 3.1 loadOrganizationQueryInput.ts新設
 
-**ファイル**: `/src/application/query/loadOrganizationQueryInput.ts`
+**ファイル**: `/src/core/application/query/loadOrganizationQueryInput.ts`
 
 ```typescript
 // loadOrganizationQueryInput — UI→Infrastructure直import回避のためのhelper
@@ -104,7 +104,7 @@ export function loadOrganizationQueryInput(): OrganizationQueryInput {
 
 ### 3.2 Application集約export更新
 
-**ファイル**: `/src/application/index.ts`
+**ファイル**: `/src/core/application/index.ts`
 
 ```typescript
 // Organization Query Service（RM-ORG-001）
@@ -156,8 +156,8 @@ export function ExecutiveDashboard() {
 #### After（OrganizationQueryService連携 + グラフ追加）
 ```typescript
 import { useState, useEffect } from 'react';
-import { executeOrganizationQuery, loadOrganizationQueryInput, type OrganizationKPIs } from '../../src/application';
-import { CLIENT_STAGE_LABELS } from '../../src/modules/clients/domain/constants/status';
+import { executeOrganizationQuery, loadOrganizationQueryInput, type OrganizationKPIs } from '../../src/core/application';
+import { CLIENT_STAGE_LABELS } from '../../src/core/modules/clients/domain/constants/status';
 
 export function ExecutiveDashboard() {
   const [kpis, setKpis] = useState<OrganizationKPIs | null>(null);
@@ -318,8 +318,8 @@ rg "CLIENT_STAGE_LABELS" components/control-board/ExecutiveDashboard.tsx
 | **Execution Log** | docs/ROADMAP.md（RM-ORG-001セクション） | ✅ 更新済み |
 | **Executive KPI定義** | docs/METRICS_CATALOG.md（Section 7） | ✅ Step A作成済み |
 | **Executive cards棚卸し** | docs/DASHBOARD_CARDS_CATALOG.md（Executive セクション） | ✅ Step B更新済み |
-| **Step A完了レポート** | docs/reports/REPORT_2025-12-28_RM-ORG-001_StepA.md | ✅ 作成済み |
-| **Step B完了レポート** | docs/reports/REPORT_2025-12-28_RM-ORG-001_StepB.md | ✅ 本ファイル |
+| **Step A完了レポート** | docs/_archive/2025-12/reports/REPORT_2025-12-28_RM-ORG-001_StepA.md | ✅ 作成済み |
+| **Step B完了レポート** | docs/_archive/2025-12/reports/REPORT_2025-12-28_RM-ORG-001_StepB.md | ✅ 本ファイル |
 
 ---
 

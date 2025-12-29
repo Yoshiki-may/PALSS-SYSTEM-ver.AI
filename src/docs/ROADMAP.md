@@ -210,13 +210,13 @@ Examples:
 - **Deliverables**:
   - D1: MemberRole literals削除完了（screenMap / UI components）
   - D2: OwnershipPolicy実装完了（可視範囲判定の正本）
-  - D3: REPORT保存（docs/reports/REPORT_2025-12-27_RM-010-011-012.md）
+  - D3: REPORT保存（docs/_archive/2025-12/reports/REPORT_2025-12-27_RM-010-011-012.md）
 - **Gate Status**:
   - Gate-SSOT: ✅ PASS (MemberRole literals = 0件)
   - Gate-Write: ✅ PASS (既存成果維持)
   - Gate-Build: ✅ PASS
 - **Next**: CP2_SCHEMA_LINKAGE (RM-020開始)
-- **Reference**: docs/reports/REPORT_2025-12-27_RM-010-011-012.md
+- **Reference**: docs/_archive/2025-12/reports/REPORT_2025-12-27_RM-010-011-012.md
 
 ### 2025-12-27: CP2_SCHEMA_LINKAGE ✅ DONE
 - **Completed**: RM-020, RM-021, RM-024, RM-025
@@ -233,8 +233,8 @@ Examples:
   - Gate-Build: ✅ PASS
 - **Next**: CP3_QUERY_UNIFICATION (RM-030開始)
 - **Reference**: 
-  - docs/reports/REPORT_2025-12-27_RM-020-021.md
-  - docs/reports/REPORT_2025-12-27_RM-024-025.md
+  - docs/_archive/2025-12/reports/REPORT_2025-12-27_RM-020-021.md
+  - docs/_archive/2025-12/reports/REPORT_2025-12-27_RM-024-025.md
 - **Note**: 
   - D6（eventType追加）は本来Step B意思決定項目だが実装済み（手順違反、SSOT準拠のため継続使用）
   - 今後のeventType追加は docs/SSOT_REGISTRY.md 先行更新 → ROADMAP承認 → 実装の手順厳守
@@ -265,16 +265,31 @@ Examples:
   - Gate-Build: 🟡 **PENDING**（証跡待ち）— tsc/build成功見込み（型整合性検証済み）、ローカル/CI証跡追記でPASSへ昇格
 - **Next**: CP4_ALERTS (RM-040開始)
 - **Reference**: 
-  - docs/reports/REPORT_2025-12-27_CP3.md (RM-030)
-  - docs/reports/REPORT_2025-12-27_RM-031.md (RM-031)
-  - docs/reports/REPORT_2025-12-27_RM-032.md (RM-032 ✅ DONE - QueryService実装のみ)
-  - docs/reports/REPORT_2025-12-27_RM-033.md (RM-033 ✅ DONE - QueryService実装のみ)
-  - docs/reports/REPORT_2025-12-27_RM-034.md (RM-034 🚧 PARTIAL - QueryService拡張のみ、UI統合は次フェーズ)
+  - docs/_archive/2025-12/reports/REPORT_2025-12-27_CP3.md (RM-030)
+  - docs/_archive/2025-12/reports/REPORT_2025-12-27_RM-031.md (RM-031)
+  - docs/_archive/2025-12/reports/REPORT_2025-12-27_RM-032.md (RM-032 ✅ DONE - QueryService実装のみ)
+  - docs/_archive/2025-12/reports/REPORT_2025-12-27_RM-033.md (RM-033 ✅ DONE - QueryService実装のみ)
+  - docs/_archive/2025-12/reports/REPORT_2025-12-27_RM-034.md (RM-034 🚧 PARTIAL - QueryService拡張のみ、UI統合は次フェーズ)
 - **Note**: 
   - D15（UI側集計ロジック削除）はRM-034で部分完了（QueryService拡張完了、UI統合は次フェーズ）
   - RM-034残件: DirectionApprovals/Tasks UI統合、urgent/overdueカード対応、OrganizationQueryService検討
 
 ---
+
+### 2025-12-29: RENAME-CORE-1 ✅ DONE (Gate-Build PENDING)
+- **Completed**: RENAME-CORE-1 Step A
+- **Deliverables**:
+  - /src/src -> /src/core リネーム
+  - import/docs パス整合
+  - 過去レポート集約（docs/_archive/2025-12/reports）
+  - レポート索引追加（docs/reports/REPORTS_SUMMARY_2025-12.md）
+- **Gate Status**:
+  - Gate-SSOT: ✅ PASS（変更なし）
+  - Gate-Write: ✅ PASS（変更なし）
+  - Gate-Query: ✅ PASS（変更なし）
+  - Gate-Build: 🟡 PENDING（npx/npm 不在で未実行）
+- **Next**: Gate-Build 証跡取得（tsc/build）
+- **Reference**: docs/reports/REPORT_2025-12-29_RENAME-CORE-1_StepA.md
 
 ### 2025-12-27: CP4_ALERTS ✅ Step A完了 / ⏸️ Step B提案待ち
 - **Objective**: Alert/Notificationの最小導入として、保存しない Derived Alerts を QueryService で生成
@@ -359,13 +374,13 @@ Examples:
 - **Next**: ⏸️ **CP4B_CLIENT_ALERTS_UI 開始**（ClientDashboard.tsx 新規作成、alerts表示追加予定）
 - **Next**: ⏸️ **CP4B_CLIENT_ALERTS_UI ✅ 完了**（ClientDashboard.tsx 新規作成、alerts表示追加完了）
 - **Reference**: 
-  - docs/reports/REPORT_2025-12-27_CP4.md（Step A完了レポート + Amendment）
-  - docs/reports/REPORT_2025-12-27_CP4B_A001.md（Step B提案2: A-001実装完了レポート）
-  - docs/reports/REPORT_2025-12-27_CP4B_1-1_EventsHandoff.md（Step B提案1-1: events受け渡し完了レポート）
-  - docs/reports/REPORT_2025-12-27_CP4B_1-2_AlertsUI.md（Step B提案1-2: alerts表示UI完了レポート）
+  - docs/_archive/2025-12/reports/REPORT_2025-12-27_CP4.md（Step A完了レポート + Amendment）
+  - docs/_archive/2025-12/reports/REPORT_2025-12-27_CP4B_A001.md（Step B提案2: A-001実装完了レポート）
+  - docs/_archive/2025-12/reports/REPORT_2025-12-27_CP4B_1-1_EventsHandoff.md（Step B提案1-1: events受け渡し完了レポート）
+  - docs/_archive/2025-12/reports/REPORT_2025-12-27_CP4B_1-2_AlertsUI.md（Step B提案1-2: alerts表示UI完了レポート）
   - docs/ALERTS_AND_NOTIFICATIONS.md（Section 7: CP4_ALERTS MVP仕様 + Section 7.8: Alert ID方針）
-  - docs/reports/REPORT_2025-12-27_CP4B_1-2_AlertsUI.md（Step B提案1-2: alerts表示UI完了レポート）
-  - docs/reports/REPORT_2025-12-27_CP4B_1-2_Amendment_DocsUpdate.md（Amendment: severity色・link遷移規約追記）
+  - docs/_archive/2025-12/reports/REPORT_2025-12-27_CP4B_1-2_AlertsUI.md（Step B提案1-2: alerts表示UI完了レポート）
+  - docs/_archive/2025-12/reports/REPORT_2025-12-27_CP4B_1-2_Amendment_DocsUpdate.md（Amendment: severity色・link遷移規約追記）
   - docs/ALERTS_AND_NOTIFICATIONS.md（Section 7: CP4_ALERTS MVP仕様 + Section 7.9: link遷移規約）
   - **提案3: Sales UI展開**✅ 完了（SalesBoard.tsx）
     - SalesBoard.tsx にDerived Alerts表示セクション追加
@@ -424,14 +439,14 @@ Examples:
     - ✅ Gate-Architecture: PASS（UI→Application依存のみ、Infrastructure直importゼロ）
     - ✅ Gate-Leakage: PASS（linkedClientId制限、role判定による可視範囲制限）
 - **Reference**: 
-  - docs/reports/REPORT_2025-12-27_CP4.md（Step A完了レポート + Amendment）
-  - docs/reports/REPORT_2025-12-27_CP4B_A001.md（Step B提案2: A-001実装完了レポート）
-  - docs/reports/REPORT_2025-12-27_CP4B_1-1_EventsHandoff.md（Step B提案1-1: events受け渡し完了レポート）
-  - docs/reports/REPORT_2025-12-27_CP4B_1-2_AlertsUI.md（Step B提案1-2: alerts表示UI完了レポート）
-  - docs/reports/REPORT_2025-12-27_CP4B_1-2_Amendment_DocsUpdate.md（Amendment: severity色・link遷移規約追記）
-  - docs/reports/REPORT_2025-12-27_CP4B_SalesAlertsUI.md（提案3: Sales UI展開完了レポート）
-  - docs/reports/REPORT_2025-12-27_CP4B_SupportAlertsUI.md（提案4: Support UI展開完了レポート）
-  - docs/reports/REPORT_2025-12-27_CP4B_ClientAlertsUI.md（提案5: Client UI展開完了レポート）
+  - docs/_archive/2025-12/reports/REPORT_2025-12-27_CP4.md（Step A完了レポート + Amendment）
+  - docs/_archive/2025-12/reports/REPORT_2025-12-27_CP4B_A001.md（Step B提案2: A-001実装完了レポート）
+  - docs/_archive/2025-12/reports/REPORT_2025-12-27_CP4B_1-1_EventsHandoff.md（Step B提案1-1: events受け渡し完了レポート）
+  - docs/_archive/2025-12/reports/REPORT_2025-12-27_CP4B_1-2_AlertsUI.md（Step B提案1-2: alerts表示UI完了レポート）
+  - docs/_archive/2025-12/reports/REPORT_2025-12-27_CP4B_1-2_Amendment_DocsUpdate.md（Amendment: severity色・link遷移規約追記）
+  - docs/_archive/2025-12/reports/REPORT_2025-12-27_CP4B_SalesAlertsUI.md（提案3: Sales UI展開完了レポート）
+  - docs/_archive/2025-12/reports/REPORT_2025-12-27_CP4B_SupportAlertsUI.md（提案4: Support UI展開完了レポート）
+  - docs/_archive/2025-12/reports/REPORT_2025-12-27_CP4B_ClientAlertsUI.md（提案5: Client UI展開完了レポート）
   - docs/ALERTS_AND_NOTIFICATIONS.md（Section 7: CP4_ALERTS MVP仕様 + Section 7.9: link遷移規約）
 
 ---
@@ -455,7 +470,7 @@ Examples:
 - ✅ docs/ROADMAP.md に RM-ORG-001開始追記完了（本項目）
 
 ### Step A: 実装（UI不変）
-- ✅ src/application/query/OrganizationQueryService.ts 新設完了
+- ✅ src/core/application/query/OrganizationQueryService.ts 新設完了
 - ✅ KPIReports.tsx の loadOrganizationMetrics() を OrganizationQueryService経由に変更完了
 - ✅ UI→Infrastructure直import削除完了（utils/mockDatabase, utils/clientData, utils/contractData）
 - ✅ Mode A Hotfix完了（stageDistribution SSOT動的生成 + docs注記 + REPORT Amendment）
@@ -475,5 +490,5 @@ Examples:
 - docs/DASHBOARD_CARDS_CATALOG.md（Executive cards棚卸し）
 - docs/OWNERSHIP_MODEL.md（全社可視範囲: Executive role）
 - docs/CODING_STANDARDS.md（UI集計禁止）
-- docs/reports/REPORT_2025-12-28_RM-ORG-001_StepA.md（Step A完了レポート + Amendment）
-- docs/reports/REPORT_2025-12-28_RM-ORG-001_StepB.md（Step B完了レポート）
+- docs/_archive/2025-12/reports/REPORT_2025-12-28_RM-ORG-001_StepA.md（Step A完了レポート + Amendment）
+- docs/_archive/2025-12/reports/REPORT_2025-12-28_RM-ORG-001_StepB.md（Step B完了レポート）

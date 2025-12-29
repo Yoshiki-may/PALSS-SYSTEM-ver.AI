@@ -5,7 +5,7 @@ import {
   executeDashboardQuery,
   getClientEvents,
   type AlertItem,
-} from '../../src/application';
+} from '../../core/application';
 import { useState, useEffect } from 'react';
 import { TrendingUp, TrendingDown, Users, CheckCircle2, Clock, Target, Activity, Calendar, ArrowRight, Briefcase, ListTodo, AlertCircle } from 'lucide-react';
 

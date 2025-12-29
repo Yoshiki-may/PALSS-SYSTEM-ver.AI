@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { UI_STORAGE_KEYS } from '../../src/infrastructure/persistence/localStorage/uiStorageKeys';
+import { UI_STORAGE_KEYS } from '../../core/infrastructure/persistence/localStorage/uiStorageKeys';
 
 import { IconRail } from './IconRail';
 import { ContextDrawer } from './ContextDrawer';

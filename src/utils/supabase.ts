@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from './database.types'
-import { SYSTEM_STORAGE_KEYS } from '../src/infrastructure/persistence/localStorage/systemStorageKeys';
+import { SYSTEM_STORAGE_KEYS } from '../core/infrastructure/persistence/localStorage/systemStorageKeys';
 
 // 環境変数から接続情報を取得
 // Vite環境では import.meta.env が使えないため、空文字列をデフォルトにする

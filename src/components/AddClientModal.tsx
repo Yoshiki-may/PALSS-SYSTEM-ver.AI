@@ -7,7 +7,7 @@ import {
   CONTRACT_STATUS,
   normalizeClientStage,
   ClientStage
-} from '../src/modules/clients/domain/constants/status';
+} from '../core/modules/clients/domain/constants/status';
 
 // Type guard for ContractStatus
 function isContractStatus(value: string): value is ContractStatus {

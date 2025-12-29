@@ -97,7 +97,7 @@ rg -n "\brequire\(" components utils src
 1. ✅ **Usecase統制が完全確立**（P1〜P3の成果、UI直書き0件）
 2. ✅ **ContentType/ContentStatusの直書きなし**（SSOT定義済み、使用箇所0）
 3. ✅ **require()撲滅済み**（ES6 import/export統一）
-4. ✅ **SSOT定数ファイルは適切に定義済み**（src/shared/domain/constants/）
+4. ✅ **SSOT定数ファイルは適切に定義済み**（src/core/shared/domain/constants/）
 
 ---
 

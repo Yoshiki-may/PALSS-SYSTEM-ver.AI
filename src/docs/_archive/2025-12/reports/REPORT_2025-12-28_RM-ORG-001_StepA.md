@@ -22,7 +22,7 @@ RM-ORG-001 Step A（OrganizationQueryService導入）として、Executive役割
 **対応内容**:
 - docs/METRICS_CATALOG.md に Executive KPI（E-001〜E-040）定義追加
 - docs/DASHBOARD_CARDS_CATALOG.md に Executive cards棚卸し追加
-- src/application/query/OrganizationQueryService.ts 新設
+- src/core/application/query/OrganizationQueryService.ts 新設
 - KPIReports.tsx の loadOrganizationMetrics() を OrganizationQueryService経由に変更
 - UI→Infrastructure直import禁止（Application層経由のみ）
 - UI表示不変（既存のKPIMetric[]形式を維持）
@@ -98,7 +98,7 @@ RM-ORG-001 Step A（OrganizationQueryService導入）として、Executive役割
 - ✅ docs/ROADMAP.md に RM-ORG-001開始追記完了（本項目）
 
 ### Step A: 実装（UI不変）
-- ✅ src/application/query/OrganizationQueryService.ts 新設完了
+- ✅ src/core/application/query/OrganizationQueryService.ts 新設完了
 - ✅ KPIReports.tsx の loadOrganizationMetrics() を OrganizationQueryService経由に変更完了
 - ✅ UI→Infrastructure直import削除完了（utils/mockDatabase, utils/clientData, utils/contractData）
 
@@ -117,7 +117,7 @@ RM-ORG-001 Step A（OrganizationQueryService導入）として、Executive役割
 
 ### 2.2 OrganizationQueryService新設
 
-**ファイル**: `/src/application/query/OrganizationQueryService.ts`
+**ファイル**: `/src/core/application/query/OrganizationQueryService.ts`
 
 ```typescript
 // OrganizationQueryService — Executive全社KPI Query統一SSOT
@@ -221,7 +221,7 @@ export function executeOrganizationQuery(input: OrganizationQueryInput): Organiz
 
 ### 2.3 Application層集約export更新
 
-**ファイル**: `/src/application/index.ts`
+**ファイル**: `/src/core/application/index.ts`
 
 ```typescript
 // Organization Query Service（RM-ORG-001）
@@ -349,7 +349,7 @@ rg "executeOrganizationQuery" components/KPIReports.tsx
 
 #### SSOT定数参照確認
 ```bash
-rg "CLIENT_STAGE\." src/application/query/OrganizationQueryService.ts
+rg "CLIENT_STAGE\." src/core/application/query/OrganizationQueryService.ts
 # → 複数 matches ✅ (ACTIVE / CONTRACTED / LEAD / CONTACTED / PROPOSED / NEGOTIATING / PAUSED / CANCELLED)
 ```
 
@@ -441,7 +441,7 @@ rg "CLIENT_STAGE\." src/application/query/OrganizationQueryService.ts
 | **Execution Log** | docs/ROADMAP.md（RM-ORG-001セクション） | ✅ 更新済み |
 | **Executive KPI定義** | docs/METRICS_CATALOG.md（Section 7） | ✅ 作成済み |
 | **Executive cards棚卸し** | docs/DASHBOARD_CARDS_CATALOG.md（Executive セクション） | ✅ 作成済み |
-| **完了レポート** | docs/reports/REPORT_2025-12-28_RM-ORG-001_StepA.md | ✅ 本ファイル |
+| **完了レポート** | docs/_archive/2025-12/reports/REPORT_2025-12-28_RM-ORG-001_StepA.md | ✅ 本ファイル |
 
 ---
 
@@ -478,7 +478,7 @@ rg "CLIENT_STAGE\." src/application/query/OrganizationQueryService.ts
 ### 問題点
 OrganizationQueryService.ts L87-95 で CLIENT_STAGE の値を直接列挙しているため、SSOT定義と乖離する可能性がありました。
 
-**SSOT定義** (`/src/modules/clients/domain/constants/status.ts`):
+**SSOT定義** (`/src/core/modules/clients/domain/constants/status.ts`):
 - LEAD
 - FIRST_APPOINTMENT_SCHEDULED
 - AI_URL_ISSUED
@@ -565,11 +565,11 @@ contracts.forEach(c => {
 #### rg検証
 ```bash
 # SSOT未定義キー参照チェック
-rg "CLIENT_STAGE\.(CONTACTED|NEGOTIATING|CANCELLED)" src/application/query/OrganizationQueryService.ts
+rg "CLIENT_STAGE\.(CONTACTED|NEGOTIATING|CANCELLED)" src/core/application/query/OrganizationQueryService.ts
 # → 0 matches ✅（削除完了）
 
 # SSOT動的生成確認
-rg "Object.values\(CLIENT_STAGE\)" src/application/query/OrganizationQueryService.ts
+rg "Object.values\(CLIENT_STAGE\)" src/core/application/query/OrganizationQueryService.ts
 # → 1 match ✅（動的生成実装済み）
 ```
 

@@ -139,7 +139,7 @@ $ rg 'AlertItem.link 遷移規約|OWNERSHIP_MODEL' docs/ALERTS_AND_NOTIFICATIONS
 
 - ✅ `/docs/CODING_STANDARDS.md` — Section 6追加
 - ✅ `/docs/ALERTS_AND_NOTIFICATIONS.md` — Section 7.9追加
-- ✅ `/docs/reports/REPORT_2025-12-27_CP4B_1-2_Amendment_DocsUpdate.md` — 本REPORT
+- ✅ `/docs/_archive/2025-12/reports/REPORT_2025-12-27_CP4B_1-2_Amendment_DocsUpdate.md` — 本REPORT
 
 ---
 
