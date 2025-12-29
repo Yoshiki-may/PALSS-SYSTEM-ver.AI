@@ -15,7 +15,7 @@ export function ConfirmDialog({
   isOpen,
   title,
   message,
-  confirmLabel = '確認',
+  confirmLabel = 'Confirm',
   cancelLabel = 'キャンセル',
   onConfirm,
   onCancel,
