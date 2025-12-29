@@ -5,4 +5,6 @@
 export {
   type ActorId,
   getActorDisplayName,
-} from '../core/shared/domain/types/actor';
+  mustActorId,
+  optionalActorId,
+} from "../core/shared/domain/types/actor";

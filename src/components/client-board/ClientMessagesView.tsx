@@ -13,7 +13,7 @@ export function ClientMessagesView() {
   // 現在のクライアントIDとユーザー情報を取得
   const currentUser = getCurrentAuthUser();
   const appState = getAppState();
-  const clientId = appState.selectedClientBoardClientId || appState.selectedClientId || currentUser?.client_id;
+  const clientId = appState.selectedClientBoardClientId || appState.selectedClientId || currentUser?.clientId;
 
   // コメント一覧を読み込み
   useEffect(() => {
