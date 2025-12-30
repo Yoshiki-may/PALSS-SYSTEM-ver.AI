@@ -1,0 +1,9 @@
+{
+    "workbench.activityBar.location": "default",
+    "workbench.editor.autoLockGroups": {
+        "chatgpt.conversationEditor": true
+    },
+    "workbench.editor.centeredLayoutFixedWidth": true,
+    "workbench.editor.splitInGroupLayout": "vertical",
+    "window.autoDetectColorScheme": false
+}

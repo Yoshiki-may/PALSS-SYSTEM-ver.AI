@@ -1,5 +1,5 @@
 # SSOT_AI — AI SSOT (Org/Client Two-Layer)
-Last updated: 2025-12-29
+Last updated: 2025-12-31
 
 ## 0. Purpose
 Define AI SSOT for PALSS SYSTEM with a two-layer model:
@@ -73,12 +73,35 @@ Evaluation is attached to a specific AI output record.
   - policy: **derived** (no persistence unless registered)
 - output: saved AI output record (persisted; append-only)
 
-## 4. Write Rules (SSOT/SEI)
+## 4. AI Input Ledger (Client Layer)
+Client questionnaire answers are stored in an append-only input ledger. Re-answers must be appended as new records.
+
+### 4.1 Append-Only Record Schema (SSOT)
+- id: string
+- clientId: string
+- questionnaireId: string
+- schemaVersion: string
+- answersRaw: unknown
+- answersNormalized: object
+- submittedAt: ISO string
+- submittedBy: ActorId | "client" | "system"
+- source: "client" | "staff" | "import"
+
+### 4.2 Read/Write Rules
+- Re-answers create a new record (no overwrite).
+- UI reads the latest snapshot (client AI SSOT) derived from the ledger.
+- AI outputs must store `inputRecordId`, `promptVersion`, and `model`.
+
+### 4.3 Evaluation Linkage
+- Evaluation must include `decision`, `reasonTags`, `reviewerId`, `evaluatedAt`.
+- Evaluation belongs to an AI output record, which references the input record.
+
+## 5. Write Rules (SSOT/SEI)
 - UI must not write directly to storage.
 - Writes must go through Usecase (e.g., saveAIOutputUsecase.execute).
 - All evented writes require actorId and append-only events if applicable.
 
-## 5. Failure Handling
+## 6. Failure Handling
 - Missing actorId for evented writes: reject operation.
 - Unknown types/status: normalize and reject persistence if null.
 - Storage failure: no partial writes; keep UI state unchanged.
