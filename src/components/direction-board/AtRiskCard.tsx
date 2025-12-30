@@ -41,7 +41,8 @@ export function AtRiskCard({ onNavigate }: AtRiskCardProps) {
     
     // 承認待ちから遅延・緊急をチェック
     allApprovals.forEach(approval => {
-      const deadline = new Date(approval.deadline || approval.submittedDate);
+      const deadline = new Date(approval.submittedDate);
+      const assigneeName = approval.reviewer || '未設定';
       const now = new Date();
       const diff = deadline.getTime() - now.getTime();
       const hours = Math.floor(diff / (1000 * 60 * 60));
@@ -70,8 +71,8 @@ export function AtRiskCard({ onNavigate }: AtRiskCardProps) {
           clientId: approval.clientId,
           relativeTime,
           riskType,
-          assignee: approval.submittedBy,
-          initials: getInitials(approval.submittedBy)
+          assignee: assigneeName,
+          initials: getInitials(assigneeName)
         });
       }
     });

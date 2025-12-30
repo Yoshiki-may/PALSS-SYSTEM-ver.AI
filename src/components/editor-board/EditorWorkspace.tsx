@@ -217,7 +217,7 @@ export function EditorWorkspace() {
                     {asset.type === 'audio' && <FileText className="w-5 h-5 text-green-500" />}
                     <div>
                       <div className="text-sm">{asset.name}</div>
-                      {asset.duration && (
+                      {'duration' in asset && asset.duration && (
                         <div className="text-xs text-muted-foreground">{asset.duration}</div>
                       )}
                     </div>

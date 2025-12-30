@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { getAllClients } from '../../utils/clientData';
 import { getAllContracts } from '../../utils/contractData';
 import { getCurrentUser } from '../../utils/mockDatabase';
+import { CLIENT_STAGE, normalizeClientStage } from '../../core/modules/clients/domain/constants/status';
 
 interface KPIItem {
   label: string;
@@ -55,7 +56,7 @@ export function KPISnapshot({ onViewAllClick }: KPISnapshotProps) {
     const monthRevenue = monthContracts.reduce((sum, c) => sum + (c.monthlyFee || 0), 0);
     const monthNegotiating = userClients.filter(c => {
       const contract = allContracts.find(co => co.clientId === c.id);
-      return contract?.status === 'negotiating';
+      return normalizeClientStage(contract?.status ?? '').stage === CLIENT_STAGE.FIRST_APPOINTMENT_SCHEDULED;
     }).length;
     
     const monthConversionRate = monthNegotiating > 0 
@@ -101,7 +102,7 @@ export function KPISnapshot({ onViewAllClick }: KPISnapshotProps) {
         { label: '売上見込み', value: Math.round(todayRevenue / 10000).toString(), change: 25, unit: '万円' },
         { label: '商談数', value: userClients.filter(c => {
           const contract = allContracts.find(co => co.clientId === c.id);
-          return contract?.status === 'negotiating';
+          return normalizeClientStage(contract?.status ?? '').stage === CLIENT_STAGE.FIRST_APPOINTMENT_SCHEDULED;
         }).length.toString(), change: 15, unit: '件' },
         { label: '成約率', value: monthConversionRate.toString(), change: 10, unit: '%' },
       ],

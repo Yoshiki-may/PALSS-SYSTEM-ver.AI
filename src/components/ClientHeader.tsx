@@ -18,6 +18,7 @@ import {
 } from '../core/modules/clients/presentation/constants/clientDisplayStatus';
 import { useClientUsecases } from '../core/modules/clients/adapters/controllers/useClientUsecases';
 import type { User } from '../utils/mockDatabase';
+import { mustActorId, optionalActorId } from '../types/actor';
 
 // Contract status display mapping (UI select value → label)
 const CONTRACT_STATUS_DISPLAY = {
@@ -197,7 +198,7 @@ export function ClientHeader({
                         await updateClientName({
                           clientId,
                           name: tempClientName,
-                          actorId: currentUser?.id,
+                          actorId: optionalActorId(currentUser?.id),
                           notes: 'ui:client-header'
                         });
                         
@@ -253,7 +254,7 @@ export function ClientHeader({
                         await setSalesOwner({
                           clientId,
                           salesRepId: e.target.value || null,
-                          actorId: currentUser.id
+                          actorId: mustActorId(currentUser.id)
                         });
                         
                         console.log(`[ClientHeader] Sales owner changed to: ${e.target.value || 'unassigned'}`);
@@ -293,7 +294,7 @@ export function ClientHeader({
                         await setDirectionOwner({
                           clientId,
                           directionRepId: e.target.value || null,
-                          actorId: currentUser.id
+                          actorId: mustActorId(currentUser.id)
                         });
                         
                         console.log(`[ClientHeader] Direction owner changed to: ${e.target.value || 'unassigned'}`);
@@ -361,7 +362,7 @@ export function ClientHeader({
                           clientId,
                           contractId: contract.id,
                           monthlyFee: Number(tempMonthlyFee),
-                          actorId: currentUser?.id,
+                          actorId: optionalActorId(currentUser?.id),
                           notes: 'ui:client-header'
                         });
                         

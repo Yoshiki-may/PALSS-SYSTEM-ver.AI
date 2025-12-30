@@ -18,14 +18,12 @@ interface ApprovalItem {
   client: string;
   clientId: string;
   project: string;
-  deadline: string;
+  referenceDate: string;
   relativeTime: string;
   rejectedCount: number;
   status: 'pending' | 'urgent' | 'overdue';
   assignee: string;
   initials: string;
-  submittedBy: string;
-  submitterInitials: string;
   submittedDate: string;
   thumbnailUrl?: string;
   platform?: string;
@@ -55,11 +53,13 @@ export function DirectionApprovals() {
     
     // ClientApprovalをApprovalItem形式に変換
     const formattedApprovals: ApprovalItem[] = allApprovals.map(approval => {
+      const assigneeName = approval.reviewer || '未設定';
+      const referenceDate = approval.submittedDate;
       // 期限から相対時間を計算
-      const relativeTime = getRelativeTime(approval.deadline || approval.submittedDate);
+      const relativeTime = getRelativeTime(referenceDate);
       
       // ステータスを判定（期限と相対時間から）
-      const status = getStatusFromDeadline(approval.deadline || approval.submittedDate);
+      const status = getStatusFromDeadline(referenceDate);
       
       // タイプを判定（プラットフォームから推測）
       const type = getTypeFromTitle(approval.title);
@@ -74,14 +74,12 @@ export function DirectionApprovals() {
         client: approval.clientName,
         clientId: approval.clientId,
         project: 'SNS運用プロジェクト', // TODO: プロジェクト名を取得
-        deadline: approval.deadline || approval.submittedDate,
+        referenceDate,
         relativeTime,
         rejectedCount,
         status,
-        assignee: approval.submittedBy,
-        initials: getInitials(approval.submittedBy),
-        submittedBy: approval.submittedBy,
-        submitterInitials: getInitials(approval.submittedBy),
+        assignee: assigneeName,
+        initials: getInitials(assigneeName),
         submittedDate: approval.submittedDate,
         platform: approval.platform
       };
@@ -89,8 +87,8 @@ export function DirectionApprovals() {
     
     // 期限が近い順にソート
     formattedApprovals.sort((a, b) => {
-      const dateA = new Date(a.deadline).getTime();
-      const dateB = new Date(b.deadline).getTime();
+      const dateA = new Date(a.referenceDate).getTime();
+      const dateB = new Date(b.referenceDate).getTime();
       return dateA - dateB;
     });
     
@@ -101,6 +99,8 @@ export function DirectionApprovals() {
     const clients = getAllClients();
     const tasks = getAllTasks();
     
+    if (!currentUser) return;
+
     const queryOutput = executeDashboardQuery({
       user: currentUser,
       clients,
@@ -109,7 +109,9 @@ export function DirectionApprovals() {
     });
     
     // direction.approvalStatsを使用（urgent/overdueは暫定0）
-    setStats(queryOutput.direction.approvalStats);
+    if (queryOutput.direction?.approvalStats) {
+      setStats(queryOutput.direction.approvalStats);
+    }
   };
 
   // 期限から相対時間を計算
@@ -166,7 +168,7 @@ export function DirectionApprovals() {
   const handleApprove = (item: ApprovalItem) => {
     updateClientApproval(item.clientId, item.id, { status: 'approved' });
     // 承認完了通知を生成
-    notifyApprovalCompleted(item.client, item.name, item.submittedBy, item.clientId, item.id);
+    notifyApprovalCompleted(item.client, item.name, item.assignee, item.clientId, item.id);
     loadApprovals(); // リロード
   };
 
@@ -174,7 +176,7 @@ export function DirectionApprovals() {
   const handleReject = (item: ApprovalItem) => {
     updateClientApproval(item.clientId, item.id, { status: 'rejected' });
     // 差し戻し通知を生成
-    notifyApprovalRejected(item.client, item.name, item.submittedBy, undefined, item.clientId, item.id);
+    notifyApprovalRejected(item.client, item.name, item.assignee, undefined, item.clientId, item.id);
     loadApprovals(); // リロード
   };
 
@@ -372,9 +374,9 @@ export function DirectionApprovals() {
                   <td className="px-4 py-4">
                     <div className="flex items-center gap-2">
                       <div className="w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-[10px]">
-                        {item.submitterInitials}
+                        {item.initials}
                       </div>
-                      <div className="text-sm text-card-foreground">{item.submittedBy}</div>
+                      <div className="text-sm text-card-foreground">{item.assignee}</div>
                     </div>
                   </td>
                   <td className="px-4 py-4">

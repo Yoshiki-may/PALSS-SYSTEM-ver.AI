@@ -1,4 +1,4 @@
-import { MessageSquare, Hash, Lock, Users, Search, Plus, MoreVertical, Paperclip, Send, Smile, AtSign, Image, FileText, Video as VideoIcon, Phone, VideoOff, User, Circle, ChevronDown, Pin, Star, Archive, Trash2, Edit3, Reply, Heart, ThumbsUp, Laugh, CheckCheck } from 'lucide-react';
+import { MessageSquare, Hash, Lock, Users, Search, Plus, MoreVertical, Paperclip, Send, Smile, AtSign, Image, FileText, Video as VideoIcon, Phone, VideoOff, User, Circle, ChevronDown, Pin, Star, Archive, Trash2, Edit3, Reply, Heart, ThumbsUp, Laugh, CheckCheck, X } from 'lucide-react';
 import { useState } from 'react';
 
 interface Channel {

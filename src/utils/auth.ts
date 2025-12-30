@@ -8,9 +8,11 @@ import type { User as SupabaseUser, Session } from '@supabase/supabase-js';
 // Types
 // ==============================
 
+export type AuthUser = SupabaseUser & { clientId?: string };
+
 export interface AuthState {
   isAuthenticated: boolean;
-  user: SupabaseUser | null;
+  user: AuthUser | null;
   session: Session | null;
   loading: boolean;
 }
@@ -104,7 +106,7 @@ export function getCurrentSession(): Session | null {
   return currentAuthState.session;
 }
 
-export function getCurrentAuthUser(): SupabaseUser | null {
+export function getCurrentAuthUser(): AuthUser | null {
   return currentAuthState.user;
 }
 

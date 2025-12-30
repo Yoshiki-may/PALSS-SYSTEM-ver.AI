@@ -81,6 +81,8 @@ export function DirectionTasks() {
     const clients = getAllClients();
     const approvals = getAllApprovals();
     
+    if (!currentUser) return;
+
     const queryOutput = executeDashboardQuery({
       user: currentUser,
       clients,
@@ -89,7 +91,9 @@ export function DirectionTasks() {
     });
     
     // direction.taskStatsを使用
-    setTaskStats(queryOutput.direction.taskStats);
+    if (queryOutput.direction?.taskStats) {
+      setTaskStats(queryOutput.direction.taskStats);
+    }
   };
 
   // 期限から相対時間を計算

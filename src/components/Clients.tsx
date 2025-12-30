@@ -31,8 +31,7 @@ import {
   getContractStatusLabel, 
   getLegacyContractStatusOptions,
   CLIENT_STAGE,
-  LEGACY_STAGE,
-  CONTRACT_STATUS
+  normalizeClientStage
 } from '../core/modules/clients/domain/constants/status';
 import { 
   CLIENT_DISPLAY_STATUS, 
@@ -72,13 +71,15 @@ const convertToClientFormat = (clientData: ClientData): Client => {
   try {
     // contractStatus を適切にマッピング
     let contractStatus: ClientDisplayStatus = CLIENT_DISPLAY_STATUS.PENDING;
-    
-    if (clientData.contractStatus === LEGACY_STAGE.NEGOTIATING || clientData.contractStatus === LEGACY_STAGE.PENDING) {
-      contractStatus = CLIENT_DISPLAY_STATUS.PENDING;
-    } else if (clientData.contractStatus === CLIENT_STAGE.ACTIVE || clientData.contractStatus === CLIENT_STAGE.CONTRACTED) {
+    const { stage: normalizedStage } = normalizeClientStage(clientData.contractStatus);
+    const effectiveStage = normalizedStage ?? CLIENT_STAGE.LEAD;
+
+    if (effectiveStage === CLIENT_STAGE.ACTIVE || effectiveStage === CLIENT_STAGE.CONTRACTED) {
       contractStatus = CLIENT_DISPLAY_STATUS.ACTIVE;
-    } else if (clientData.contractStatus === CLIENT_STAGE.PAUSED) {
+    } else if (effectiveStage === CLIENT_STAGE.PAUSED) {
       contractStatus = CLIENT_DISPLAY_STATUS.PAUSED;
+    } else {
+      contractStatus = CLIENT_DISPLAY_STATUS.PENDING;
     }
     
     return {
@@ -109,7 +110,7 @@ const convertToClientFormat = (clientData: ClientData): Client => {
       name: clientData.name || '不明なクライアント',
       avatar: clientData.initials || '??',
       instagramHandle: '@unknown',
-      contractStatus: 'pending' as ClientDisplayStatus,
+      contractStatus: CLIENT_DISPLAY_STATUS.PENDING,
       industry: clientData.industry || '未設定',
       followers: 0,
       engagement: 0,
@@ -293,7 +294,6 @@ export function Clients({ onClientSelect }: ClientsProps) {
     }
 
     // LocalStorageに保存
-    // contractStatus: 'negotiating' -> status: 'pending', 'active' -> status: 'active'
     const dbStatus = newClientData.contractStatus === 'active' ? 'active' : 'pending';
     
     // monthlyFeeを数値に変換（「未定」の場合は0）
@@ -321,23 +321,23 @@ export function Clients({ onClientSelect }: ClientsProps) {
     });
 
     // 契約データも作成
-    const contractStatus = newClientData.contractStatus === 'active' ? 'active' : 'negotiating';
+    const normalizedContractStage = normalizeClientStage(newClientData.contractStatus).stage ?? CLIENT_STAGE.LEAD;
     const today = new Date();
     
     addContract({
       clientId: newDBClient.id,
-      status: contractStatus,
+      status: normalizedContractStage,
       monthlyFee: feeValue,
       startDate: today.toISOString(),
       endDate: new Date(today.getFullYear() + 1, today.getMonth(), today.getDate()).toISOString(),
-      renewalDate: contractStatus === 'active' 
+      renewalDate: normalizedContractStage === CLIENT_STAGE.ACTIVE 
         ? new Date(today.getFullYear() + 1, today.getMonth(), today.getDate()).toISOString()
         : undefined,
     });
 
     console.log('[Clients] 契約データ作成:', { 
       clientId: newDBClient.id, 
-      contractStatus: contractStatus
+      contractStatus: normalizedContractStage
     });
 
     // ローカルステートに追加（UIの即時更新のため）
@@ -387,23 +387,17 @@ export function Clients({ onClientSelect }: ClientsProps) {
       // パイプラインフィルターのマッピング
       let matchesPipeline = pipelineFilter === PIPELINE_FILTER_ID.ALL;
       if (!matchesPipeline && client.originalContractStatus) {
+        const normalizedStage = normalizeClientStage(client.originalContractStatus).stage;
         if (pipelineFilter === PIPELINE_FILTER_ID.LEAD) {
-          // ✅ P1 AUDIT修正: kebab直書き → SSOT定数参照（1:1置換）
-          matchesPipeline = 
-            client.originalContractStatus === LEGACY_STAGE.PENDING || 
-            client.originalContractStatus === CLIENT_STAGE.LEAD;
+          matchesPipeline = normalizedStage === CLIENT_STAGE.LEAD;
         } else if (pipelineFilter === PIPELINE_FILTER_ID.PROPOSAL) {
-          // ✅ P1 AUDIT修正: kebab直書き → SSOT定数参照（1:1置換）
-          matchesPipeline = client.originalContractStatus === LEGACY_STAGE.PROPOSAL;
+          matchesPipeline = normalizedStage === CLIENT_STAGE.PROPOSAL_PREPARING;
         } else if (pipelineFilter === PIPELINE_FILTER_ID.NEGOTIATION) {
-          // ✅ P1 AUDIT修正: kebab直書き → SSOT定数参照（1:1置換）
-          matchesPipeline = client.originalContractStatus === LEGACY_STAGE.NEGOTIATING;
+          matchesPipeline = normalizedStage === CLIENT_STAGE.FIRST_APPOINTMENT_SCHEDULED;
         } else if (pipelineFilter === PIPELINE_FILTER_ID.CONTRACT) {
-          // ✅ P1 AUDIT修正: kebab直書き → SSOT定数参照（1:1置換）
-          matchesPipeline = client.originalContractStatus === LEGACY_STAGE.CONTRACT;
+          matchesPipeline = normalizedStage === CLIENT_STAGE.CONTRACTED;
         } else if (pipelineFilter === PIPELINE_FILTER_ID.ACTIVE) {
-          // ✅ P1 AUDIT修正: kebab直書き → SSOT定数参照（1:1置換）
-          matchesPipeline = client.originalContractStatus === CLIENT_STAGE.ACTIVE;
+          matchesPipeline = normalizedStage === CLIENT_STAGE.ACTIVE;
         }
       }
       
@@ -450,22 +444,22 @@ export function Clients({ onClientSelect }: ClientsProps) {
     : allClientsData;
 
   const pipelineStats = {
-    lead: relevantClientsData.filter(c => c.contractStatus === CLIENT_STAGE.LEAD).length,
-    firstAppointmentScheduled: relevantClientsData.filter(c => c.contractStatus === CLIENT_STAGE.FIRST_APPOINTMENT_SCHEDULED).length,
-    firstAppointment: relevantClientsData.filter(c => c.contractStatus === LEGACY_STAGE.FIRST_APPOINTMENT).length,
-    palssAi: relevantClientsData.filter(c => c.contractStatus === LEGACY_STAGE.PALSS_AI).length,
-    proposal: relevantClientsData.filter(c => c.contractStatus === LEGACY_STAGE.PROPOSAL).length,
-    contract: relevantClientsData.filter(c => c.contractStatus === LEGACY_STAGE.CONTRACT).length,
+    lead: relevantClientsData.filter(c => normalizeClientStage(c.contractStatus).stage === CLIENT_STAGE.LEAD).length,
+    firstAppointmentScheduled: relevantClientsData.filter(c => normalizeClientStage(c.contractStatus).stage === CLIENT_STAGE.FIRST_APPOINTMENT_SCHEDULED).length,
+    firstAppointment: relevantClientsData.filter(c => normalizeClientStage(c.contractStatus).stage === CLIENT_STAGE.FIRST_APPOINTMENT_SCHEDULED).length,
+    palssAi: relevantClientsData.filter(c => normalizeClientStage(c.contractStatus).stage === CLIENT_STAGE.AI_URL_ISSUED).length,
+    proposal: relevantClientsData.filter(c => normalizeClientStage(c.contractStatus).stage === CLIENT_STAGE.PROPOSAL_PREPARING).length,
+    contract: relevantClientsData.filter(c => normalizeClientStage(c.contractStatus).stage === CLIENT_STAGE.CONTRACTED).length,
   };
   
   // デバッグ: パイプライン統計の詳細をログ出力
   console.log('[Clients] パイプライン統計の詳細:', {
-    lead: relevantClientsData.filter(c => c.contractStatus === CLIENT_STAGE.LEAD).map(c => ({ name: c.name, contractStatus: c.contractStatus })),
-    firstAppointmentScheduled: relevantClientsData.filter(c => c.contractStatus === CLIENT_STAGE.FIRST_APPOINTMENT_SCHEDULED).map(c => ({ name: c.name, contractStatus: c.contractStatus })),
-    firstAppointment: relevantClientsData.filter(c => c.contractStatus === LEGACY_STAGE.FIRST_APPOINTMENT).map(c => ({ name: c.name, contractStatus: c.contractStatus })),
-    palssAi: relevantClientsData.filter(c => c.contractStatus === LEGACY_STAGE.PALSS_AI).map(c => ({ name: c.name, contractStatus: c.contractStatus })),
-    proposal: relevantClientsData.filter(c => c.contractStatus === LEGACY_STAGE.PROPOSAL).map(c => ({ name: c.name, contractStatus: c.contractStatus })),
-    contract: relevantClientsData.filter(c => c.contractStatus === LEGACY_STAGE.CONTRACT).map(c => ({ name: c.name, contractStatus: c.contractStatus })),
+    lead: relevantClientsData.filter(c => normalizeClientStage(c.contractStatus).stage === CLIENT_STAGE.LEAD).map(c => ({ name: c.name, contractStatus: c.contractStatus })),
+    firstAppointmentScheduled: relevantClientsData.filter(c => normalizeClientStage(c.contractStatus).stage === CLIENT_STAGE.FIRST_APPOINTMENT_SCHEDULED).map(c => ({ name: c.name, contractStatus: c.contractStatus })),
+    firstAppointment: relevantClientsData.filter(c => normalizeClientStage(c.contractStatus).stage === CLIENT_STAGE.FIRST_APPOINTMENT_SCHEDULED).map(c => ({ name: c.name, contractStatus: c.contractStatus })),
+    palssAi: relevantClientsData.filter(c => normalizeClientStage(c.contractStatus).stage === CLIENT_STAGE.AI_URL_ISSUED).map(c => ({ name: c.name, contractStatus: c.contractStatus })),
+    proposal: relevantClientsData.filter(c => normalizeClientStage(c.contractStatus).stage === CLIENT_STAGE.PROPOSAL_PREPARING).map(c => ({ name: c.name, contractStatus: c.contractStatus })),
+    contract: relevantClientsData.filter(c => normalizeClientStage(c.contractStatus).stage === CLIENT_STAGE.CONTRACTED).map(c => ({ name: c.name, contractStatus: c.contractStatus })),
   });
 
   // 緊急アクションを計算

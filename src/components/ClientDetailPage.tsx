@@ -12,6 +12,7 @@ import {
   normalizeClientStage
 } from '../core/modules/clients/domain/constants/status';
 import { useClientUsecases } from '../core/modules/clients/adapters/controllers/useClientUsecases';
+import { mustActorId, optionalActorId } from '../types/actor';
 
 import { 
   Building2, 
@@ -153,7 +154,7 @@ export function ClientDetailPage({ clientId, fromScope = 'mine', onGenerateAIUrl
       await transitionStage({
         clientId,
         nextStage: normalizedStage,
-        actorId: currentUser.id,
+        actorId: mustActorId(currentUser.id),
         notes: `Contract status changed via UI`
       });
       
@@ -193,7 +194,7 @@ export function ClientDetailPage({ clientId, fromScope = 'mine', onGenerateAIUrl
       await transitionStage({
         clientId,
         nextStage: ssotStage,
-        actorId: currentUser.id,
+        actorId: mustActorId(currentUser.id),
         notes: `Pipeline stage changed via UI`
       });
       
@@ -283,7 +284,7 @@ export function ClientDetailPage({ clientId, fromScope = 'mine', onGenerateAIUrl
             clientId={clientId}
             clientData={clientData}
             contract={contract}
-            canEdit={canEdit}
+            canEdit={!!canEdit}
             clientTemperature={clientTemperature}
             onTemperatureChange={handleTemperatureChange}
             onContractStatusChange={handleContractStatusChange}
@@ -297,7 +298,7 @@ export function ClientDetailPage({ clientId, fromScope = 'mine', onGenerateAIUrl
           <PipelineProgress
             clientId={clientId}
             pipelineStage={pipelineStage}
-            canEdit={canEdit}
+            canEdit={!!canEdit}
             onStageChange={setPipelineStage}
             onSaveStage={handleSavePipelineStage}
           />
@@ -352,7 +353,7 @@ export function ClientDetailPage({ clientId, fromScope = 'mine', onGenerateAIUrl
             <ClientBasicInfo
               clientId={clientId}
               clientData={clientData}
-              canEdit={canEdit}
+              canEdit={!!canEdit}
             />
 
             {/* ClientAssignment Component (RM-024: Support担当者割り当てUI) */}
@@ -361,7 +362,7 @@ export function ClientDetailPage({ clientId, fromScope = 'mine', onGenerateAIUrl
               currentSalesRepId={clientData.salesRepId}
               currentDirectionRepId={clientData.directionRepId}
               currentSupportRepId={clientData.supportRepId}
-              canEdit={canEdit}
+              canEdit={!!canEdit}
             />
 
             {/* ActivityTimeline Component (改善案 #3 含む) */}
@@ -372,7 +373,7 @@ export function ClientDetailPage({ clientId, fromScope = 'mine', onGenerateAIUrl
               clientId={clientId}
               clientName={clientData.name}
               pipelineStage={pipelineStage}
-              canEdit={canEdit}
+              canEdit={!!canEdit}
             />
           </div>
         </div>

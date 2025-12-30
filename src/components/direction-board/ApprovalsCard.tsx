@@ -7,7 +7,7 @@ interface Approval {
   name: string;
   client: string;
   clientId: string;
-  deadline: string;
+  referenceDate: string;
   relativeTime: string;
   rejectedCount: number;
   assignee: string;
@@ -34,8 +34,10 @@ export function ApprovalsCard({
     
     // ClientApprovalをApproval形式に変換
     const formattedApprovals: Approval[] = allApprovals.map(approval => {
+      const assigneeName = approval.reviewer || '未設定';
+      const referenceDate = approval.submittedDate;
       // 期限から相対時間を計算
-      const relativeTime = getRelativeTime(approval.deadline || approval.submittedDate);
+      const relativeTime = getRelativeTime(referenceDate);
       
       // 差し戻し回数を計算（rejected回数をカウント）
       const rejectedCount = 0; // TODO: 承認履歴から計算
@@ -45,18 +47,18 @@ export function ApprovalsCard({
         name: approval.title,
         client: approval.clientName,
         clientId: approval.clientId,
-        deadline: approval.deadline || approval.submittedDate,
+        referenceDate,
         relativeTime,
         rejectedCount,
-        assignee: approval.submittedBy,
-        initials: getInitials(approval.submittedBy)
+        assignee: assigneeName,
+        initials: getInitials(assigneeName)
       };
     });
     
     // 期限が近い順にソート
     formattedApprovals.sort((a, b) => {
-      const dateA = new Date(a.deadline).getTime();
-      const dateB = new Date(b.deadline).getTime();
+      const dateA = new Date(a.referenceDate).getTime();
+      const dateB = new Date(b.referenceDate).getTime();
       return dateA - dateB;
     });
     

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Sparkles, Download, Copy, Clock, FileText, TrendingUp } from 'lucide-react';
+import { Sparkles, Download, Copy, Clock, FileText, TrendingUp, ArrowLeft, RefreshCw, Share2, CheckCircle2, Save } from 'lucide-react';
 import { buildAIOutputsKey, buildLegacyAIOutputsKey } from '../../core/infrastructure/persistence/localStorage/storageKeyBuilders';
 
 interface AIOutputPageProps {
@@ -8,6 +8,23 @@ interface AIOutputPageProps {
   clientName: string;
   onBack: () => void;
 }
+
+type AIOutputSection = {
+  id: string;
+  title: string;
+  content: string;
+};
+
+type AIOutputResult = {
+  id: string;
+  featureId: string;
+  featureName: string;
+  clientId: string;
+  clientName: string;
+  generatedAt: string;
+  sections: AIOutputSection[];
+  color: string;
+};
 
 // 各AI機能の設定
 const featureConfig = {
