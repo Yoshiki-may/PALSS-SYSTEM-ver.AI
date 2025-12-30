@@ -17,7 +17,7 @@ ON CONFLICT (id) DO NOTHING;
 -- ==============================
 -- 注意：実際のSupabase Authユーザーは、Supabaseダッシュボードまたは
 -- サインアップフローで作成する必要があります。
--- ここではusersテーブルのみ準備します。
+-- ここではmembersテーブルのみ準備します。
 
 -- 以下のコメントは、Supabase Authで作成すべきユーザーのリストです：
 -- 1. sales@palss.com (Sales)
@@ -29,8 +29,8 @@ ON CONFLICT (id) DO NOTHING;
 
 -- Supabase Authでユーザーを作成した後、そのUIDをここに記録してください。
 -- 例：
--- INSERT INTO users (id, org_id, email, role, display_name, client_id) VALUES
---   ('auth-user-id-from-supabase', '00000000-0000-0000-0000-000000000001', 'sales@palss.com', 'sales', '営業 太郎', NULL);
+-- INSERT INTO members (id, auth_uid, org_id, email, role, display_name, client_id) VALUES
+--   ('auth-user-id-from-supabase', 'auth-user-id-from-supabase', '00000000-0000-0000-0000-000000000001', 'sales@palss.com', 'sales', '営業 太郎', NULL);
 
 -- ==============================
 -- 3. クライアントの作成
@@ -64,7 +64,7 @@ INSERT INTO tasks (id, org_id, client_id, title, description, status, platform, 
     '10000000-0000-0000-0000-000000000002',
     'Facebook広告キャンペーン',
     'Q1キャンペーンの広告クリエイティブ作成',
-    'in_progress',
+    'in-progress',
     'Facebook',
     NOW() + INTERVAL '5 days',
     NOW() + INTERVAL '8 days'
@@ -105,5 +105,5 @@ ON CONFLICT (id) DO NOTHING;
 -- 次のステップ：
 -- 1. Supabase ダッシュボードで6人のユーザーを作成
 -- 2. 各ユーザーのAuth UIDを取得
--- 3. usersテーブルに手動でレコードを追加（上記のコメント参照）
+-- 3. membersテーブルに手動でレコードを追加（上記のコメント参照）
 -- 4. アプリケーションからログインテスト

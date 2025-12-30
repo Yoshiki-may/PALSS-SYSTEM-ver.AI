@@ -169,6 +169,17 @@ AI URL generated time:
 - builder: buildAIUrlGeneratedAtKey(clientId) => `ai_url_generated_at_${clientId}`
 Read policy: builder only (string must match legacy behavior)
 
+### 4.4 AI Input Ledger (Supabase SSOT)
+- Table: `ai_input_ledger`
+- Append-only（UPDATE/DELETE禁止）
+- Fields: `id`, `client_id`, `questionnaire_id`, `schema_version`, `answers_raw`, `answers_normalized`, `submitted_at`, `submitted_by`, `source`
+
+### 4.5 AI Outputs (Supabase SSOT)
+- Table: `ai_outputs`
+- Append-only（UPDATE/DELETE禁止）
+- Fields: `id`, `client_id`, `client_name`, `input_record_id`, `type`, `subtype`, `prompt_version`, `model`, `generated_at`, `sections`
+- Evaluation: `evaluation_decision`, `evaluation_reason_tags`, `reviewer_id`, `evaluated_at`, `evaluation_notes`
+
 ---
 
 ## 5) Audit Params Contract (actorId / notes)

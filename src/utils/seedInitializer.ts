@@ -4,6 +4,7 @@
 import { seedCommentsIfEmpty } from './commentData';
 import { seedContractsIfEmpty } from './contractData';
 import { isInitialized, markAsInitialized } from './qaConfig';
+import { getDataMode } from './supabase';
 
 /**
  * 初回起動時に全Seedデータを自動投入
@@ -22,6 +23,10 @@ export const initializeAllSeeds = (): void => {
  * 既存システムに影響を与えず、Comment/Contractのみ初期化
  */
 export const initializeOnce = (): void => {
+  if (getDataMode() !== 'mock') {
+    return;
+  }
+
   // Comment/Contractは既存のタスク/承認システムと独立
   // 初回のみ自動投入（QAConfigの初期化フラグは使わない）
   initializeAllSeeds();
