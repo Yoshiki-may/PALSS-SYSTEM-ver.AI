@@ -8,6 +8,7 @@ import { getAllTeamMembers, getCurrentUser } from '../utils/mockDatabase';
 import type { User as UserType } from '../utils/mockDatabase';
 import { MEMBER_ROLE } from '../core/shared/domain/constants/memberRole';
 import { useClientUsecases } from '../core/modules/clients/adapters/controllers/useClientUsecases';
+import { mustActorId, optionalActorId } from '../types/actor';
 import { toast } from './ui/Toast';
 
 interface ClientAssignmentProps {
@@ -65,7 +66,7 @@ export function ClientAssignment({
 
     setIsSaving(true);
     try {
-      const actorId = `user:${currentUser.id}`;
+      const actorId = mustActorId(`user:${currentUser.id}`);
       
       if (type === 'sales') {
         await setSalesOwner({

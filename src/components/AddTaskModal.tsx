@@ -18,9 +18,10 @@ interface AddTaskModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSave: (task: NewTaskData) => void;
+  onTaskAdded?: () => void;
 }
 
-export function AddTaskModal({ isOpen, onClose, onSave }: AddTaskModalProps) {
+export function AddTaskModal({ isOpen, onClose, onSave, onTaskAdded }: AddTaskModalProps) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [clientId, setClientId] = useState('');
@@ -89,6 +90,7 @@ export function AddTaskModal({ isOpen, onClose, onSave }: AddTaskModalProps) {
       status,
       platform
     });
+    onTaskAdded?.();
 
     // フォームをリセット
     setTitle('');

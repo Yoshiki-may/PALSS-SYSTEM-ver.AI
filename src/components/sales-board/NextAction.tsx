@@ -4,6 +4,7 @@ import { DetailDrawer } from '../DetailDrawer';
 import { getAllClients } from '../../utils/clientData';
 import { getCurrentUser } from '../../utils/mockDatabase';
 import { getAllContracts } from '../../utils/contractData';
+import { CLIENT_STAGE, normalizeClientStage } from '../../core/modules/clients/domain/constants/status';
 
 interface ActionItem {
   id: string;
@@ -46,7 +47,7 @@ export function NextAction({ onViewAllClick }: NextActionProps) {
     // 1. 商談中のクライアント（高優先度）
     const negotiatingClients = userClients.filter(c => {
       const contract = allContracts.find(co => co.clientId === c.id);
-      return contract?.status === 'negotiating';
+      return normalizeClientStage(contract?.status ?? '').stage === CLIENT_STAGE.FIRST_APPOINTMENT_SCHEDULED;
     }).slice(0, 2);
 
     negotiatingClients.forEach((client, index) => {

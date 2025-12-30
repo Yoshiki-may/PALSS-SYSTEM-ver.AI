@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Building2, User, Mail, Phone, Link, MapPin, Users, Edit, AlertCircle } from 'lucide-react';
+import { updateClientBasicInfo } from '../utils/clientData';
 
 interface ClientBasicInfoProps {
   clientId: string;
@@ -85,7 +86,6 @@ export function ClientBasicInfo({ clientId, clientData, canEdit }: ClientBasicIn
       return;
     }
 
-    const { updateClientBasicInfo } = require('../utils/clientData');
     const success = updateClientBasicInfo(clientId, {
       contactPerson: tempContactPerson,
       contactEmail: tempContactEmail,

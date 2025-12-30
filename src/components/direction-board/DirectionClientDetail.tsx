@@ -58,6 +58,7 @@ import { getClientContract, addContract, updateContract, Contract } from '../../
 import { ContractModal } from '../ContractModal';
 import { AIAnalysisTab } from '../client-detail/AIAnalysisTab';
 import { MEMBER_ROLE } from '../../core/shared/domain/constants/memberRole';
+import { CLIENT_STAGE, normalizeClientStage } from '../../core/modules/clients/domain/constants/status';
 
 interface DirectionClientDetailProps {
   clientId?: string;
@@ -929,7 +930,10 @@ export function DirectionClientDetail({ clientId, onBack, onNavigate }: Directio
     </div>
   );
 
-  const renderContractTab = () => (
+  const renderContractTab = () => {
+    const normalizedContractStage = contract ? normalizeClientStage(contract.status).stage : null;
+
+    return (
     <div className="space-y-6">
       {/* 契約情報カード */}
       <div className="bg-card rounded-xl border border-border p-6">
@@ -962,22 +966,24 @@ export function DirectionClientDetail({ clientId, onBack, onNavigate }: Directio
               <div>
                 <div className="text-xs text-muted-foreground mb-1">ステータス</div>
                 <div className="flex items-center gap-2">
-                  {contract.status === 'active' && (
+                  {normalizedContractStage === CLIENT_STAGE.ACTIVE && (
                     <span className="px-3 py-1 rounded-full bg-green-500/10 text-green-600 dark:text-green-400 text-sm">
                       アクティブ
                     </span>
                   )}
-                  {contract.status === 'negotiating' && (
+                  {normalizedContractStage !== CLIENT_STAGE.ACTIVE &&
+                    normalizedContractStage !== CLIENT_STAGE.PAUSED &&
+                    normalizedContractStage !== CLIENT_STAGE.TERMINATED && (
                     <span className="px-3 py-1 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 text-sm">
                       商談中
                     </span>
                   )}
-                  {contract.status === 'paused' && (
+                  {normalizedContractStage === CLIENT_STAGE.PAUSED && (
                     <span className="px-3 py-1 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 text-sm">
                       一時停止
                     </span>
                   )}
-                  {contract.status === 'expired' && (
+                  {normalizedContractStage === CLIENT_STAGE.TERMINATED && (
                     <span className="px-3 py-1 rounded-full bg-destructive/10 text-destructive text-sm">
                       期限切れ
                     </span>
@@ -1069,6 +1075,7 @@ export function DirectionClientDetail({ clientId, onBack, onNavigate }: Directio
       </div>
     </div>
   );
+  };
 
   const renderCommunicationTab = () => (
     <div className="space-y-4">
