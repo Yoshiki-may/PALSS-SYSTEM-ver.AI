@@ -56,7 +56,7 @@ export function AuthTab() {
       if (userProfile) {
         setProfile(userProfile);
       } else {
-        setProfileError('usersテーブルにプロファイルが見つかりません');
+        setProfileError('membersテーブルにプロファイルが見つかりません');
       }
     } catch (error: any) {
       setProfileError(error.message || 'プロファイル取得エラー');
@@ -168,11 +168,11 @@ export function AuthTab() {
             </div>
           )}
           
-          {/* User Profile (from users table) */}
+          {/* User Profile (from members table) */}
           <div className="bg-accent/30 rounded-xl p-4">
             <h3 className="text-sm text-card-foreground mb-3 flex items-center gap-2">
               <UsersIcon className="w-4 h-4" />
-              ユーザープロファイル (usersテーブル)
+              ユーザープロファイル (membersテーブル)
             </h3>
             
             {profileLoading && (
@@ -186,7 +186,7 @@ export function AuthTab() {
                   <div className="font-medium mb-1">プロファイル取得エラー</div>
                   <div>{profileError}</div>
                   <div className="mt-2 text-muted-foreground">
-                    ※ usersテーブルに該当するレコードを作成してください
+                    ※ membersテーブルに該当するレコードを作成してください
                   </div>
                 </div>
               </div>
@@ -328,7 +328,7 @@ export function AuthTab() {
         <h3 className="text-sm text-card-foreground mb-2">Auth統合の確認手順</h3>
         <div className="space-y-2 text-xs text-muted-foreground">
           <div>1. Supabaseプロジェクトでユーザーを作成（Authentication）</div>
-          <div>2. usersテーブルにレコードを追加（auth_uidを一致させる）</div>
+                  <div>2. membersテーブルにレコードを追加（auth_uidを一致させる）</div>
           <div>3. LandingPageからログイン</div>
           <div>4. このAuthタブで状態を確認</div>
           <div>5. RLS準拠チェックで問題がないことを確認</div>

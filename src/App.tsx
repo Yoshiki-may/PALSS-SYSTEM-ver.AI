@@ -10,7 +10,8 @@ import { initializeOnce } from './utils/seedInitializer';
 import { LandingPage } from './components/LandingPage';
 import { initializeAuthListener, onAuthStateChange } from './utils/auth';
 import { getCurrentUser } from './utils/mockDatabase';
-import { getCurrentDataMode } from './utils/supabase';
+import { clearProfileFromAppState, getUserProfileByAuthUid, syncProfileToAppState } from './utils/userProfile';
+import { getDataMode } from './utils/supabase';
 import { startAutoPull, stopAutoPull } from './utils/autoPull';
 
 // Board components
@@ -91,6 +92,8 @@ import { PalssAiSystem } from './components/PalssAiSystem';
 
 // PALSS SYSTEM - Main Application Component
 export default function App() {
+  const dataMode = getDataMode();
+
   // エラーハンドリング
   useEffect(() => {
     const handleError = (event: ErrorEvent) => {
@@ -114,12 +117,14 @@ export default function App() {
   useEffect(() => {
     console.log('App component mounted');
     try {
-      const currentUser = getCurrentUser();
-      console.log('Current user:', currentUser);
+      if (dataMode === 'mock') {
+        const currentUser = getCurrentUser();
+        console.log('Current user:', currentUser);
+      }
     } catch (error) {
       console.error('Error getting current user:', error);
     }
-  }, []);
+  }, [dataMode]);
   
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isClientRegistered, setIsClientRegistered] = useState(false);
@@ -151,84 +156,100 @@ export default function App() {
   // DEV: QAパネル表示状態
   const [showQAPanel, setShowQAPanel] = useState(false);
   
-  // ページロード時にLocalStorageからログイン状態を復元
+  const applyUserRole = (role: typeof userRole) => {
+    setUserRole(role);
+    setIsClientRegistered(false);
+
+    switch (role) {
+      case 'sales':
+        setCurrentBoard('sales');
+        setCurrentView('home');
+        break;
+      case 'direction':
+        setCurrentBoard('direction');
+        setCurrentView('direction-dashboard');
+        break;
+      case 'editor':
+        setCurrentBoard('editor');
+        setCurrentView('editor-home');
+        break;
+      case 'creator':
+        setCurrentBoard('creator');
+        setCurrentView('creator-home');
+        break;
+      case 'support':
+        setCurrentBoard('support');
+        setCurrentView('management-home');
+        break;
+      case 'client':
+        setCurrentBoard('client');
+        setCurrentView('client-home');
+        setIsClientRegistered(true);
+        break;
+    }
+  };
+
+  // ページロード時にLocalStorageからログイン状態を復元（Mockのみ）
   useEffect(() => {
+    if (dataMode !== 'mock') {
+      return;
+    }
+
     const currentUser = getCurrentUser();
     if (currentUser) {
-      // ユーザーが存在する場合はログイン済みとして扱う
       setIsLoggedIn(true);
-      setUserRole(currentUser.role);
-      
-      // ロールに応じてボードを設定
-      switch (currentUser.role) {
-        case 'sales':
-          setCurrentBoard('sales');
-          setCurrentView('home');
-          break;
-        case 'direction':
-          setCurrentBoard('direction');
-          setCurrentView('direction-dashboard');
-          break;
-        case 'editor':
-          setCurrentBoard('editor');
-          setCurrentView('editor-home');
-          break;
-        case 'creator':
-          setCurrentBoard('creator');
-          setCurrentView('creator-home');
-          break;
-        case 'support':
-          setCurrentBoard('support');
-          setCurrentView('management-home');
-          break;
-        case 'client':
-          setCurrentBoard('client');
-          setCurrentView('client-home');
-          setIsClientRegistered(true);
-          break;
-      }
+      applyUserRole(currentUser.role);
     }
-  }, []); // 初回マウント時のみ実行
+  }, [dataMode]); // 初回マウント時のみ実行
   
-  // 初回起動時にSeedデータを初期化（Comment/Contract）
+  // 初回起動時にSeedデータを初期化（Comment/Contract, Mockのみ）
   useEffect(() => {
-    initializeOnce();
-  }, []);
+    if (dataMode === 'mock') {
+      initializeOnce();
+    }
+  }, [dataMode]);
   
   // Initialize Auth listener (Supabase mode)
   useEffect(() => {
-    const dataMode = getCurrentDataMode();
-    if (dataMode === 'supabase') {
-      initializeAuthListener();
-      
-      // Listen to auth state changes
-      const unsubscribe = onAuthStateChange((authState) => {
-        if (authState.isAuthenticated && !isLoggedIn) {
-          // Auto-login if authenticated
-          const user = getCurrentUser();
-          if (user) {
-            setIsLoggedIn(true);
-            setUserRole(user.role);
-            
-            // Phase 9.3: Start autoPull after auth
-            startAutoPull();
-          }
-        } else if (!authState.isAuthenticated && isLoggedIn && dataMode === 'supabase') {
-          // Auto-logout if session expired
-          setIsLoggedIn(false);
-          
-          // Phase 9.3: Stop autoPull on logout
-          stopAutoPull();
-        }
-      });
-      
-      return () => {
-        unsubscribe();
-        // Phase 9.3: Cleanup autoPull on unmount
-        stopAutoPull();
-      };
+    if (dataMode !== 'supabase') {
+      return;
     }
-  }, [isLoggedIn]);
+
+    initializeAuthListener();
+
+    const unsubscribe = onAuthStateChange(async (authState) => {
+      if (authState.loading) {
+        return;
+      }
+
+      if (authState.isAuthenticated && authState.user) {
+        const profile = await getUserProfileByAuthUid(authState.user.id);
+
+        if (!profile) {
+          console.warn('[AUTH] member profile not found for user', authState.user.id);
+          clearProfileFromAppState();
+          setIsLoggedIn(false);
+          return;
+        }
+
+        syncProfileToAppState(profile);
+        setIsLoggedIn(true);
+        applyUserRole(profile.role);
+        startAutoPull();
+        return;
+      }
+
+      clearProfileFromAppState();
+      setIsLoggedIn(false);
+      setIsClientRegistered(false);
+      stopAutoPull();
+    });
+
+    return () => {
+      unsubscribe();
+      stopAutoPull();
+    };
+  }, [dataMode]);
 
   // Apply theme class to document root
   useEffect(() => {
@@ -286,8 +307,8 @@ export default function App() {
         setIsMaximized(false);
       }
       
-      // DEV: Ctrl+Shift+D でQAパネルを表示/非表示
-      if (e.ctrlKey && e.shiftKey && e.key === 'D') {
+      // DEV: Ctrl+Shift+D でQAパネルを表示/非表示（Mockのみ）
+      if (dataMode === 'mock' && e.ctrlKey && e.shiftKey && e.key === 'D') {
         e.preventDefault();
         setShowQAPanel(prev => !prev);
       }
@@ -295,7 +316,7 @@ export default function App() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isMaximized]);
+  }, [isMaximized, dataMode]);
 
   // AI SYSTEMへの遷移イベントリスナー
   useEffect(() => {
@@ -317,37 +338,15 @@ export default function App() {
   if (!isLoggedIn) {
     return <LandingPage 
       onLogin={(selectedRole?: string) => {
-        setIsLoggedIn(true);
-        // 選択された役割に応じてボードを設定
-        if (selectedRole) {
-          setCurrentBoard(selectedRole);
-          setUserRole(selectedRole as 'sales' | 'direction' | 'editor' | 'creator' | 'support' | 'client');
-          // 各ボードの初期ビューを設定
-          switch (selectedRole) {
-            case 'sales':
-              setCurrentView('home');
-              break;
-            case 'direction':
-              setCurrentView('direction-dashboard');
-              break;
-            case 'editor':
-              setCurrentView('editor-home');
-              break;
-            case 'creator':
-              setCurrentView('creator-home');
-              break;
-            case 'support':
-              setCurrentView('management-home');
-              break;
-            case 'client':
-              setIsClientRegistered(true); // Clientアカウントは登録済みとして扱う
-              setCurrentView('client-home');
-              break;
-            default:
-              setCurrentView('home');
-          }
+        if (dataMode === 'supabase') {
+          return;
         }
-      }} 
+
+        setIsLoggedIn(true);
+        if (selectedRole) {
+          applyUserRole(selectedRole as typeof userRole);
+        }
+      }}
       theme={theme} 
     />;
   }
@@ -928,7 +927,7 @@ export default function App() {
       )}
       <ToastContainer />
       {/* DEV: QAパネル */}
-      {showQAPanel && (
+      {dataMode === 'mock' && showQAPanel && (
         <QAPanel 
           isOpen={showQAPanel} 
           onClose={() => setShowQAPanel(false)}

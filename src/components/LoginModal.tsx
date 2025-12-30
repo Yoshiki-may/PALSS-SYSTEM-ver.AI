@@ -47,6 +47,13 @@ export function LoginModal({ isOpen, onClose, onLoginSuccess }: LoginModalProps)
   
     // ---- ここから下はモック用（現状維持） ----
     setTimeout(() => {
+      const dataMode = getCurrentDataMode();
+      if (dataMode === 'supabase') {
+        setStep('enterPassword');
+        setIsLoading(false);
+        return;
+      }
+
       const user = invitedUsers[email as keyof typeof invitedUsers];
   
       if (!user) {
@@ -113,12 +120,12 @@ export function LoginModal({ isOpen, onClose, onLoginSuccess }: LoginModalProps)
         return;
       }
       
-      // Get user profile from users table
+      // Get user profile from members table
       if (result.user) {
         const profile = await getUserProfileByAuthUid(result.user.id);
         
         if (!profile) {
-          setError('ユーザープロファイルが見つかりません。usersテーブルを確認してください。');
+          setError('ユーザープロファイルが見つかりません。membersテーブルを確認してください。');
           setIsLoading(false);
           return;
         }

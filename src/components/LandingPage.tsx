@@ -3,6 +3,7 @@ import { LoginModal } from './LoginModal';
 import palssLogo from '../assets/869398b811842ccb3602a1752f76d11ea2045851.png';
 import { Layers, Sparkles, RefreshCw } from 'lucide-react';
 import { initializeMockDatabase, getUserByRole, setCurrentUser } from '../utils/mockDatabase';
+import { getDataMode } from '../utils/supabase';
 
 interface LandingPageProps {
   onLogin: (selectedRole?: string) => void;
@@ -11,13 +12,16 @@ interface LandingPageProps {
 }
 
 export function LandingPage({ onLogin, theme }: LandingPageProps) {
+  const dataMode = getDataMode();
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [showDevAccountModal, setShowDevAccountModal] = useState(false);
 
   // Initialize mock database on component mount
   useEffect(() => {
-    initializeMockDatabase();
-  }, []);
+    if (dataMode === 'mock') {
+      initializeMockDatabase();
+    }
+  }, [dataMode]);
 
   const handleLoginClick = () => {
     setShowLoginModal(true);
@@ -124,19 +128,21 @@ export function LandingPage({ onLogin, theme }: LandingPageProps) {
         onLoginSuccess={handleLoginSuccess}
       />
 
-      {/* 仮画面遷移ボタン（開発用） */}
-      <button
-        onClick={() => setShowDevAccountModal(true)}
-        className="fixed bottom-6 right-6 px-6 py-3 bg-[#2d5f4f] hover:bg-[#234739] text-white rounded-full shadow-lg hover:shadow-xl transition-all font-medium z-50 hover:scale-105 flex items-center gap-2"
-      >
-        <span>画面遷移（開発用）</span>
-        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
-        </svg>
-      </button>
+      {/* 仮画面遷移ボタン（開発用, Mockのみ） */}
+      {dataMode === 'mock' && (
+        <button
+          onClick={() => setShowDevAccountModal(true)}
+          className="fixed bottom-6 right-6 px-6 py-3 bg-[#2d5f4f] hover:bg-[#234739] text-white rounded-full shadow-lg hover:shadow-xl transition-all font-medium z-50 hover:scale-105 flex items-center gap-2"
+        >
+          <span>画面遷移（開発用）</span>
+          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
+          </svg>
+        </button>
+      )}
 
       {/* Dev Account Selection Modal */}
-      {showDevAccountModal && (
+      {dataMode === 'mock' && showDevAccountModal && (
         <>
           {/* Backdrop */}
           <div 

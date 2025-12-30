@@ -159,20 +159,20 @@ CREATE INDEX IF NOT EXISTS idx_notifications_org_read_created
 ON notifications(org_id, read, created_at) WHERE read = false;
 
 -- ========================================
--- Users Table Indexes
+-- Members Table Indexes
 -- ========================================
 
 -- RLS絞り込み用（org_id）
-CREATE INDEX IF NOT EXISTS idx_users_org_id 
-ON users(org_id);
+CREATE INDEX IF NOT EXISTS idx_members_org_id 
+ON members(org_id);
 
 -- ロール検索用（org_id, role）
-CREATE INDEX IF NOT EXISTS idx_users_org_role 
-ON users(org_id, role);
+CREATE INDEX IF NOT EXISTS idx_members_org_role 
+ON members(org_id, role);
 
 -- メール検索用（email）
 -- ※emailはUNIQUE制約があるため、自動的にインデックスが作成されるが、明示的に確認
--- CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email ON users(email);
+-- CREATE UNIQUE INDEX IF NOT EXISTS idx_members_email ON members(email);
 
 -- ========================================
 -- 実行結果確認
@@ -187,7 +187,7 @@ ON users(org_id, role);
 --   indexdef
 -- FROM pg_indexes
 -- WHERE schemaname = 'public'
---   AND tablename IN ('clients', 'tasks', 'approvals', 'comments', 'contracts', 'notifications', 'users')
+--   AND tablename IN ('clients', 'tasks', 'approvals', 'comments', 'contracts', 'notifications', 'members')
 -- ORDER BY tablename, indexname;
 
 -- ========================================

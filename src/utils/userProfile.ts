@@ -1,9 +1,9 @@
 // User Profile Resolution
-// Phase 9.2: usersテーブルからrole/org_id/client_idを解決
+// Phase 9.2: membersテーブルからrole/org_id/client_idを解決（Supabase SSOT）
 
 import { getSupabaseClient } from './supabase';
 import { getCurrentUser, setCurrentUser } from './mockDatabase';
-import type { User } from '../types';
+import type { User } from './mockDatabase';
 import { STORAGE_KEYS, SYSTEM_STORAGE_KEYS } from '../core/infrastructure/persistence/localStorage/storage';
 import { MEMBER_ROLE, type MemberRole } from '../core/shared/domain/constants/memberRole';
 
@@ -36,29 +36,52 @@ export async function getUserProfileByAuthUid(authUid: string): Promise<UserProf
   }
   
   try {
-    // usersテーブルからauth_uidで検索
     const { data, error } = await supabase
-      .from('users')
+      .from('members')
       .select('*')
       .eq('auth_uid', authUid)
-      .single();
-    
-    if (error) {
-      console.error('Failed to get user profile:', error);
-      return null;
-    }
+      .maybeSingle();
     
     if (!data) {
-      console.warn('User profile not found for auth_uid:', authUid);
+      const fallback = await supabase
+        .from('members')
+        .select('*')
+        .eq('id', authUid)
+        .maybeSingle();
+
+      if (!fallback.data) {
+        if (fallback.error) {
+          console.error('Failed to get member profile:', fallback.error);
+        }
+        console.warn('Member profile not found for auth uid:', authUid);
+        return null;
+      }
+
+      const fallbackData = fallback.data as Record<string, any>;
+      return {
+        id: fallbackData.id,
+        authUid: fallbackData.auth_uid || fallbackData.auth_id || fallbackData.id,
+        email: fallbackData.email,
+        name: fallbackData.name || fallbackData.display_name || fallbackData.email,
+        role: fallbackData.role,
+        orgId: fallbackData.org_id,
+        clientId: fallbackData.client_id || undefined,
+        createdAt: fallbackData.created_at,
+        updatedAt: fallbackData.updated_at,
+      };
+    }
+
+    if (error) {
+      console.error('Failed to get member profile:', error);
       return null;
     }
     
     // UserProfile型に変換
     return {
       id: data.id,
-      authUid: data.auth_uid,
+      authUid: (data as any).auth_uid || (data as any).auth_id || data.id,
       email: data.email,
-      name: data.name || data.email,
+      name: (data as any).name || (data as any).display_name || data.email,
       role: data.role,
       orgId: data.org_id,
       clientId: data.client_id || undefined,
@@ -84,7 +107,7 @@ export async function getUserProfileById(userId: string): Promise<UserProfile | 
   
   try {
     const { data, error } = await supabase
-      .from('users')
+      .from('members')
       .select('*')
       .eq('id', userId)
       .single();
@@ -95,9 +118,9 @@ export async function getUserProfileById(userId: string): Promise<UserProfile | 
     
     return {
       id: data.id,
-      authUid: data.auth_uid,
+      authUid: (data as any).auth_uid || (data as any).auth_id || data.id,
       email: data.email,
-      name: data.name || data.email,
+      name: (data as any).name || (data as any).display_name || data.email,
       role: data.role,
       orgId: data.org_id,
       clientId: data.client_id || undefined,
@@ -187,7 +210,7 @@ export function validateProfile(profile: UserProfile | null): ProfileValidation 
   }
   
   if (!profile.authUid) {
-    issues.push('auth_uidが設定されていません（usersテーブルに登録が必要）');
+    issues.push('auth_uidが設定されていません（membersテーブルに登録が必要）');
   }
   
   return {
@@ -209,7 +232,7 @@ export async function getAllUserProfiles(): Promise<UserProfile[]> {
   
   try {
     const { data, error } = await supabase
-      .from('users')
+      .from('members')
       .select('*')
       .order('created_at', { ascending: false });
     
@@ -218,11 +241,11 @@ export async function getAllUserProfiles(): Promise<UserProfile[]> {
       return [];
     }
     
-    return (data || []).map(user => ({
+    return (data || []).map((user: any) => ({
       id: user.id,
-      authUid: user.auth_uid,
+      authUid: user.auth_uid || user.auth_id || user.id,
       email: user.email,
-      name: user.name || user.email,
+      name: user.name || user.display_name || user.email,
       role: user.role,
       orgId: user.org_id,
       clientId: user.client_id || undefined,
@@ -264,11 +287,11 @@ export async function createUserProfile(profile: Omit<UserProfile, 'id' | 'creat
   
   try {
     const { data, error } = await supabase
-      .from('users')
+      .from('members')
       .insert({
         auth_uid: profile.authUid,
         email: profile.email,
-        name: profile.name,
+        display_name: profile.name,
         role: profile.role,
         org_id: profile.orgId,
         client_id: profile.clientId || null,
@@ -287,9 +310,9 @@ export async function createUserProfile(profile: Omit<UserProfile, 'id' | 'creat
       success: true,
       profile: {
         id: data.id,
-        authUid: data.auth_uid,
+        authUid: (data as any).auth_uid || (data as any).auth_id || data.id,
         email: data.email,
-        name: data.name,
+        name: (data as any).name || (data as any).display_name || data.email,
         role: data.role,
         orgId: data.org_id,
         clientId: data.client_id || undefined,

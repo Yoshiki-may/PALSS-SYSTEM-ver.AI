@@ -7,13 +7,16 @@
 -- RLSを有効化
 -- ==============================
 ALTER TABLE organizations ENABLE ROW LEVEL SECURITY;
-ALTER TABLE users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE members ENABLE ROW LEVEL SECURITY;
 ALTER TABLE clients ENABLE ROW LEVEL SECURITY;
 ALTER TABLE tasks ENABLE ROW LEVEL SECURITY;
 ALTER TABLE approvals ENABLE ROW LEVEL SECURITY;
 ALTER TABLE comments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE contracts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE notifications ENABLE ROW LEVEL SECURITY;
+ALTER TABLE client_events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ai_input_ledger ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ai_outputs ENABLE ROW LEVEL SECURITY;
 
 -- ==============================
 -- Organizations ポリシー
@@ -25,17 +28,17 @@ CREATE POLICY "Users can view their organization"
   USING (id = auth.user_org_id());
 
 -- ==============================
--- Users ポリシー
+-- Members ポリシー
 -- ==============================
 
 -- 同じ組織のユーザーを閲覧可能
-CREATE POLICY "Users can view users in same organization"
-  ON users FOR SELECT
+CREATE POLICY "Members can view members in same organization"
+  ON members FOR SELECT
   USING (org_id = auth.user_org_id());
 
 -- 自分のプロフィールを更新可能
-CREATE POLICY "Users can update own profile"
-  ON users FOR UPDATE
+CREATE POLICY "Members can update own profile"
+  ON members FOR UPDATE
   USING (id = auth.uid());
 
 -- ==============================
@@ -177,7 +180,7 @@ CREATE POLICY "Clients can view own comments"
   );
 
 -- 全員: コメント作成可能
-CREATE POLICY "All users can create comments"
+CREATE POLICY "All members can create comments"
   ON comments FOR INSERT
   WITH CHECK (
     org_id = auth.user_org_id()
@@ -237,7 +240,7 @@ CREATE POLICY "Sales/Direction/Support can update contracts"
 -- ==============================
 
 -- 自分宛の通知を閲覧可能
-CREATE POLICY "Users can view own notifications"
+CREATE POLICY "Members can view own notifications"
   ON notifications FOR SELECT
   USING (
     org_id = auth.user_org_id()
@@ -245,18 +248,108 @@ CREATE POLICY "Users can view own notifications"
   );
 
 -- 全員: 通知作成可能（システムから送信）
-CREATE POLICY "All users can create notifications"
+CREATE POLICY "All members can create notifications"
   ON notifications FOR INSERT
   WITH CHECK (
     org_id = auth.user_org_id()
   );
 
 -- 自分宛の通知: 更新可能（既読化）
-CREATE POLICY "Users can update own notifications"
+CREATE POLICY "Members can update own notifications"
   ON notifications FOR UPDATE
   USING (
     org_id = auth.user_org_id()
     AND target_user_id = auth.uid()
+  );
+
+-- ==============================
+-- Client Events（append-only）
+-- ==============================
+
+-- Team members: 同じ組織の全イベントを閲覧可能
+CREATE POLICY "Team members can view all client events in organization"
+  ON client_events FOR SELECT
+  USING (
+    org_id = auth.user_org_id()
+    AND auth.user_role() IN ('sales', 'direction', 'editor', 'creator', 'support')
+  );
+
+-- Client: 自分のクライアントのイベントのみ閲覧可能
+CREATE POLICY "Clients can view own client events"
+  ON client_events FOR SELECT
+  USING (
+    org_id = auth.user_org_id()
+    AND auth.user_role() = 'client'
+    AND client_id = auth.user_client_id()
+  );
+
+-- Team members: イベント追加のみ許可（append-only）
+CREATE POLICY "Team members can insert client events"
+  ON client_events FOR INSERT
+  WITH CHECK (
+    org_id = auth.user_org_id()
+    AND auth.user_role() IN ('sales', 'direction', 'editor', 'creator', 'support')
+  );
+
+-- ==============================
+-- AI Input Ledger（append-only）
+-- ==============================
+
+-- Team members: 同じ組織の全入力履歴を閲覧可能
+CREATE POLICY "Team members can view all ai input ledger in organization"
+  ON ai_input_ledger FOR SELECT
+  USING (
+    org_id = auth.user_org_id()
+    AND auth.user_role() IN ('sales', 'direction', 'editor', 'creator', 'support')
+  );
+
+-- Client: 自分のクライアントの入力履歴のみ閲覧可能
+CREATE POLICY "Clients can view own ai input ledger"
+  ON ai_input_ledger FOR SELECT
+  USING (
+    org_id = auth.user_org_id()
+    AND auth.user_role() = 'client'
+    AND client_id = auth.user_client_id()
+  );
+
+-- Team members/Client: 入力履歴の追加のみ許可（append-only）
+CREATE POLICY "Members can insert ai input ledger"
+  ON ai_input_ledger FOR INSERT
+  WITH CHECK (
+    org_id = auth.user_org_id()
+    AND (
+      auth.user_role() IN ('sales', 'direction', 'editor', 'creator', 'support')
+      OR (auth.user_role() = 'client' AND client_id = auth.user_client_id())
+    )
+  );
+
+-- ==============================
+-- AI Outputs（append-only）
+-- ==============================
+
+-- Team members: 同じ組織の全AI出力を閲覧可能
+CREATE POLICY "Team members can view all ai outputs in organization"
+  ON ai_outputs FOR SELECT
+  USING (
+    org_id = auth.user_org_id()
+    AND auth.user_role() IN ('sales', 'direction', 'editor', 'creator', 'support')
+  );
+
+-- Client: 自分のクライアントのAI出力のみ閲覧可能
+CREATE POLICY "Clients can view own ai outputs"
+  ON ai_outputs FOR SELECT
+  USING (
+    org_id = auth.user_org_id()
+    AND auth.user_role() = 'client'
+    AND client_id = auth.user_client_id()
+  );
+
+-- Team members: AI出力の追加のみ許可（append-only）
+CREATE POLICY "Team members can insert ai outputs"
+  ON ai_outputs FOR INSERT
+  WITH CHECK (
+    org_id = auth.user_org_id()
+    AND auth.user_role() IN ('sales', 'direction', 'editor', 'creator', 'support')
   );
 
 -- ==============================
