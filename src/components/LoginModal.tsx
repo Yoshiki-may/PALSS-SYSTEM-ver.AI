@@ -33,17 +33,28 @@ export function LoginModal({ isOpen, onClose, onLoginSuccess }: LoginModalProps)
     e.preventDefault();
     setError('');
     setIsLoading(true);
-
-    // Simulate API call
+  
+    // ✅ Supabaseモードなら「招待チェック」をスキップして次へ
+    const isSupabase =
+      getCurrentDataMode() === 'supabase' ||
+      (!!import.meta.env.VITE_SUPABASE_URL && !!import.meta.env.VITE_SUPABASE_ANON_KEY);
+  
+    if (isSupabase) {
+      setStep('enterPassword');
+      setIsLoading(false);
+      return;
+    }
+  
+    // ---- ここから下はモック用（現状維持） ----
     setTimeout(() => {
       const user = invitedUsers[email as keyof typeof invitedUsers];
-      
+  
       if (!user) {
         setError('このメールアドレスは招待されていません');
         setIsLoading(false);
         return;
       }
-
+  
       if (user.hasPassword) {
         setStep('enterPassword');
       } else {

@@ -4,8 +4,9 @@ import { SYSTEM_STORAGE_KEYS } from '../core/infrastructure/persistence/localSto
 
 // 環境変数から接続情報を取得
 // Vite環境では import.meta.env が使えないため、空文字列をデフォルトにする
-const supabaseUrl = '';
-const supabaseAnonKey = '';
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL ?? '';
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY ?? '';
+
 
 // Supabaseクライアント（接続情報が無い場合はnull）
 let supabaseClient: SupabaseClient | null = null;
@@ -50,7 +51,9 @@ export function getCurrentDataMode(): DataMode {
   }
   
   // デフォルトはMock（Supabase接続情報が無い場合は必ずMock）
-  return 'mock';
+  // デフォルト：設定があれば supabase / なければ mock
+return hasSupabaseConfig() ? 'supabase' : 'mock';
+
 }
 
 // データモードを設定
