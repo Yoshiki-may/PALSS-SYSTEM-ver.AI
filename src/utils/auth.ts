@@ -2,6 +2,7 @@
 // Phase 9.2: Supabase Auth統合
 
 import { getSupabaseClient, getCurrentDataMode } from './supabase';
+import { traceWiring } from '../modules/debug/wiringTrace';
 import type { User as SupabaseUser, Session } from '@supabase/supabase-js';
 
 // ==============================
@@ -42,10 +43,13 @@ export function initializeAuthListener(): void {
   if (!supabase) {
     // Supabase未設定の場合はスキップ
     currentAuthState.loading = false;
+    traceWiring('auth.init.skip', { reason: 'no-supabase' });
     notifyAuthStateChange();
     return;
   }
   
+  traceWiring('auth.init.start');
+
   // 初期セッション取得
   supabase.auth.getSession().then(({ data: { session } }) => {
     currentAuthState = {
@@ -54,6 +58,10 @@ export function initializeAuthListener(): void {
       session: session,
       loading: false,
     };
+    traceWiring('auth.session.restore', {
+      hasSession: !!session,
+      userId: session?.user?.id || null
+    });
     notifyAuthStateChange();
   });
   
@@ -65,6 +73,10 @@ export function initializeAuthListener(): void {
       session: session,
       loading: false,
     };
+    traceWiring('auth.state.change', {
+      hasSession: !!session,
+      userId: session?.user?.id || null
+    });
     notifyAuthStateChange();
   });
 }

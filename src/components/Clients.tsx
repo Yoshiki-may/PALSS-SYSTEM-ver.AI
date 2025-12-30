@@ -24,8 +24,8 @@ import {
   Flame
 } from 'lucide-react';
 import { AddClientModal, NewClientData } from './AddClientModal';
-import { getAllClients, ClientData, getSalesActionTasks, getNextAction } from '../utils/clientData';
-import { addClient as addDBClient, getCurrentUser } from '../utils/mockDatabase';
+import { getAllClients, ClientData, getSalesActionTasks, getNextAction, addClient } from '../utils/clientData';
+import { getCurrentUser } from '../utils/mockDatabase';
 import { addContract } from '../utils/contractData';
 import { 
   getContractStatusLabel, 
@@ -281,7 +281,7 @@ export function Clients({ onClientSelect }: ClientsProps) {
     return '¥' + amount.toLocaleString();
   };
 
-  const handleAddClient = (newClientData: NewClientData) => {
+  const handleAddClient = async (newClientData: NewClientData) => {
     if (!newClientData.name || !newClientData.contactPerson) {
       return; // Validation
     }
@@ -293,25 +293,23 @@ export function Clients({ onClientSelect }: ClientsProps) {
       return;
     }
 
-    // LocalStorageに保存
-    const dbStatus = newClientData.contractStatus === 'active' ? 'active' : 'pending';
-    
     // monthlyFeeを数値に変換（「未定」の場合は0）
     const feeValue = typeof newClientData.monthlyFee === 'number' 
       ? newClientData.monthlyFee 
       : newClientData.monthlyFee === '未定' ? 0 : parseInt(newClientData.monthlyFee) || 0;
     
     // クライアントを追加した人が必ず担当者として設定される
-    const newDBClient = addDBClient({
-      name: newClientData.contactPerson,
-      company: newClientData.name,
-      status: dbStatus,
-      assignedTo: currentUser.id,
-      createdBy: currentUser.id,
+    const newDBClient = await addClient({
+      name: newClientData.name,
       industry: newClientData.industry,
-      budget: feeValue,
-      notes: `Email: ${newClientData.email || '未登録'}\n電話: ${newClientData.phone}\n住所: ${newClientData.location}`,
+      mainContactName: newClientData.contactPerson,
+      mainContactEmail: newClientData.email,
     });
+
+    if (!newDBClient) {
+      console.error('クライアント作成に失敗しました');
+      return;
+    }
 
     console.log('[Clients] 新規クライアント作成:', { 
       clientId: newDBClient.id, 

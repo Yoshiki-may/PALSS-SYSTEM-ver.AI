@@ -6,6 +6,7 @@ import { storage } from './storage';
 import { Client, addClient, getAllClients as getDBClients, getCurrentUser, setCurrentUser as setDBCurrentUser } from './mockDatabase';
 import { getOutboxItems, syncPendingOutboxItems, addOutboxItem, updateOutboxItem, deleteOutboxItem, getPendingOutboxCount, updateEntityFieldVersion, getEntityFieldVersion } from './outbox';
 import { isSupabaseAvailable } from './supabase';
+import { traceWiring } from '../modules/debug/wiringTrace';
 import type { Database } from '../types/database.types';
 import { STORAGE_KEYS } from '../core/infrastructure/persistence/localStorage/storage';
 import { CLIENT_STAGE, LEGACY_STAGE } from '../core/modules/clients/domain/constants/status';
@@ -187,6 +188,90 @@ export const getClientById = (id: string): ClientData | undefined => {
   };
 };
 
+let clientsRefreshInFlight: Promise<void> | null = null;
+let lastClientsRefreshAt = 0;
+const CLIENTS_REFRESH_INTERVAL_MS = 10000;
+
+const syncClientPipelineStages = (clients: Client[]) => {
+  const pipelineData = storage.get<Record<string, string>>('palss_client_pipeline_stage') || {};
+  let hasUpdates = false;
+
+  clients.forEach((client) => {
+    const contractStatus = (client as any).contractStatus || (client as any).pipelineStage;
+    if (contractStatus && pipelineData[client.id] !== contractStatus) {
+      pipelineData[client.id] = contractStatus;
+      hasUpdates = true;
+    }
+  });
+
+  if (hasUpdates) {
+    storage.set('palss_client_pipeline_stage', pipelineData);
+  }
+};
+
+const mapRepoClientToDBClient = (client: any): Client => {
+  const contractStatus = client.contractStatus || client.pipelineStage;
+  const company = client.company || client.name || '未設定';
+  const contactName = client.contactPerson || client.mainContactName || client.name || company;
+  const email = client.email || client.contactEmail || '';
+  const phone = client.contactPhone || '';
+  const address = client.address || client.location || '';
+  const notes = client.notes || `Email: ${email || '未登録'}\n電話: ${phone || '未登録'}\n住所: ${address || '未登録'}`;
+  const status = client.status || (contractStatus === 'active' ? 'active' : 'pending');
+
+  return {
+    id: client.id,
+    name: contactName,
+    company,
+    status,
+    assignedTo: client.assignedTo || client.salesRepId || 'unknown',
+    createdAt: client.createdAt || new Date().toISOString(),
+    updatedAt: client.updatedAt || new Date().toISOString(),
+    createdBy: client.createdBy || client.salesRepId || 'unknown',
+    industry: client.industry,
+    budget: client.monthlyFee,
+    notes,
+  };
+};
+
+const refreshClientsFromRepository = async (): Promise<void> => {
+  const repo = getClientRepository();
+  try {
+    const repoClients = await repo.getAllClients();
+    traceWiring('clients.list.supabase', { count: repoClients.length });
+
+    const mappedClients = repoClients.map(mapRepoClientToDBClient);
+    storage.set(STORAGE_KEYS.CLIENTS, mappedClients);
+    syncClientPipelineStages(repoClients as Client[]);
+    traceWiring('clients.cache.update', { count: mappedClients.length });
+    window.dispatchEvent(new Event('client-added'));
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    traceWiring('clients.list.error', { message });
+    console.error('[clientData] Failed to refresh clients from repository:', error);
+  } finally {
+    lastClientsRefreshAt = Date.now();
+  }
+};
+
+const scheduleClientsRefresh = () => {
+  if (!isSupabaseAvailable()) {
+    return;
+  }
+
+  if (clientsRefreshInFlight) {
+    return;
+  }
+
+  if (Date.now() - lastClientsRefreshAt < CLIENTS_REFRESH_INTERVAL_MS) {
+    return;
+  }
+
+  clientsRefreshInFlight = refreshClientsFromRepository().finally(() => {
+    clientsRefreshInFlight = null;
+  });
+};
+
 // LocalStorageのClient型をClientData型に変換
 function convertDBClientToClientData(dbClient: Client): ClientData {
   const initials = dbClient.company.substring(0, 2).toUpperCase();
@@ -286,6 +371,10 @@ export const getPinnedClients = (): ClientData[] => {
 };
 
 export const getAllClients = (): ClientData[] => {
+  if (isSupabaseAvailable()) {
+    scheduleClientsRefresh();
+  }
+
   // LocalStorageのクライアントを取得
   const dbClients = getDBClients();
   
@@ -313,6 +402,7 @@ export const getAllClients = (): ClientData[] => {
     return client;
   });
   
+  traceWiring('clients.list.cache', { count: clientsWithReps.length, mode: isSupabaseAvailable() ? 'supabase' : 'mock' });
   return clientsWithReps;
 };
 
@@ -897,14 +987,14 @@ export const notifyClientAdded = (clientName: string, clientId: string): boolean
 // ========================================
 
 // クライアント追加（Repository経由 + outbox統合）
-export const addClient = (
+export const addClient = async (
   client: {
     name: string;
     industry?: string;
     mainContactName?: string;
     mainContactEmail?: string;
   }
-): boolean => {
+): Promise<Client | null> => {
   try {
     const mode = isSupabaseAvailable();
     const repo = getClientRepository();
@@ -919,105 +1009,57 @@ export const addClient = (
       });
     }
     
-    // Repository経由で作成（非同期だが、fire-and-forgetで互換性維持）
-    repo.createClient({
-      name: client.name,
-      company: client.name,
-      status: 'pending',
-      assignedTo: authUser?.id || 'unknown',
-      createdBy: authUser?.id || 'unknown',
-      industry: client.industry,
-      // mainContactName/mainContactEmail をマッピング
-      contactPerson: client.mainContactName || '',
-      email: client.mainContactEmail || `temp-${Date.now()}@example.com`, // email必須のためダミー生成
-      contractStatus: 'pending',
-      monthlyFee: 0
-    } as any)
-      .then(created => {
-        console.log('[clientData] Client created via repository:', created.id);
-        
-        // outbox成功マーク
-        if (outboxId) {
-          updateOutboxItem(outboxId, {
-            status: 'sent',
-            lastAttemptAt: new Date().toISOString()
-          });
+    traceWiring('clients.create.start', { mode: mode ? 'supabase' : 'mock' });
+
+    const payload = mode
+      ? {
+          name: client.name,
+          industry: client.industry,
+          contractStatus: 'lead',
+          salesRepId: authUser?.id,
+          directionRepId: authUser?.id,
         }
-        
-        // LocalStorageにも反映（mock mode互換性のため）
-        const clients = getDBClients();
-        const newClient: Client = {
-          id: created.id,
+      : {
           name: client.mainContactName || client.name,
           company: client.name,
           status: 'pending',
           assignedTo: authUser?.id || 'unknown',
-          createdAt: created.createdAt || new Date().toISOString(),
-          updatedAt: created.updatedAt || new Date().toISOString(),
           createdBy: authUser?.id || 'unknown',
-          industry: client.industry
+          industry: client.industry,
+          contactPerson: client.mainContactName || '',
+          email: client.mainContactEmail || `temp-${Date.now()}@example.com`,
+          contractStatus: 'pending',
+          monthlyFee: 0
         };
-        
-        // 重複チェック
-        const exists = clients.some(c => c.id === newClient.id);
-        if (!exists) {
-          storage.set(STORAGE_KEYS.CLIENTS, [...clients, newClient]);
-        }
-        
-        // 通知を生成
-        notifyClientAdded(client.name, created.id);
-      })
-      .catch(error => {
-        console.error('[clientData] Failed to create client via repository:', error);
-        
-        // outbox失敗マーク（permanent failure判定）
-        if (outboxId) {
-          const errorMsg = error instanceof Error ? error.message : String(error);
-          const isPermanent = errorMsg.includes('RLS') || 
-                              errorMsg.includes('permission') || 
-                              errorMsg.includes('403') ||
-                              errorMsg.includes('unauthorized');
-          
-          updateOutboxItem(outboxId, {
-            status: isPermanent ? 'failed' : 'pending',
-            lastAttemptAt: new Date().toISOString(),
-            lastError: errorMsg,
-            retryCount: 0
-          });
-          
-          // permanent failureの場合、DEV通知を出す（フォールバックで成功扱いにしない）
-          if (isPermanent) {
-            console.error('[clientData] PERMANENT FAILURE: Client creation blocked by RLS/permission');
-            // フォールバックはスキップ（失敗を隠さない）
-            return;
-          }
-        }
-        
-        // フォールバック: LocalStorageに直接書き込み（一時的な失敗の場合のみ）
-        const clients = getDBClients();
-        const newClient: Client = {
-          id: `client-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-          name: client.mainContactName || client.name,
-          company: client.name,
-          status: 'pending',
-          assignedTo: authUser?.id || 'unknown',
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-          createdBy: authUser?.id || 'unknown',
-          industry: client.industry
-        };
-        
-        storage.set(STORAGE_KEYS.CLIENTS, [...clients, newClient]);
-        
-        // 通知を生成
-        notifyClientAdded(client.name, newClient.id);
+
+    const created = await repo.createClient(payload as any);
+
+    traceWiring('clients.create.success', { id: created.id });
+
+    if (outboxId) {
+      updateOutboxItem(outboxId, {
+        status: 'sent',
+        lastAttemptAt: new Date().toISOString()
       });
-    
-    // 同期返却（既存互換性のため）
-    return true;
+    }
+
+    const clients = getDBClients();
+    const newClient = mapRepoClientToDBClient(created);
+    const exists = clients.some(c => c.id === newClient.id);
+    if (!exists) {
+      storage.set(STORAGE_KEYS.CLIENTS, [...clients, newClient]);
+    }
+    syncClientPipelineStages([created] as Client[]);
+    notifyClientAdded(client.name, newClient.id);
+    window.dispatchEvent(new Event('client-added'));
+
+    return newClient;
   } catch (error) {
+    traceWiring('clients.create.error', {
+      message: error instanceof Error ? error.message : String(error)
+    });
     console.error('Failed to add client:', error);
-    return false;
+    return null;
   }
 };
 

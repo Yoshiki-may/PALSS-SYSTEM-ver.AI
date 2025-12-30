@@ -8,10 +8,11 @@ import { QAPanel } from './components/dev/QAPanel';
 // Utils and initialization
 import { initializeOnce } from './utils/seedInitializer';
 import { LandingPage } from './components/LandingPage';
-import { initializeAuthListener, onAuthStateChange } from './utils/auth';
+import { initializeAuthListener, onAuthStateChange, signOut } from './utils/auth';
 import { getCurrentUser } from './utils/mockDatabase';
 import { clearProfileFromAppState, getUserProfileByAuthUid, syncProfileToAppState } from './utils/userProfile';
 import { getDataMode } from './utils/supabase';
+import { traceWiring } from './modules/debug/wiringTrace';
 import { startAutoPull, stopAutoPull } from './utils/autoPull';
 
 // Board components
@@ -89,6 +90,7 @@ import { Settings } from './components/Settings';
 import { PALSSChat } from './components/PALSSChat';
 import { ToastContainer } from './components/ui/Toast';
 import { PalssAiSystem } from './components/PalssAiSystem';
+import { resetAppState } from './utils/appState';
 
 // PALSS SYSTEM - Main Application Component
 export default function App() {
@@ -868,6 +870,27 @@ export default function App() {
     }
   };
 
+  const handleLogout = async () => {
+    traceWiring('logout.start', { mode: dataMode, board: currentBoard, view: currentView });
+
+    if (dataMode === 'supabase') {
+      const result = await signOut();
+      if (!result.success) {
+        console.error('[logout] Supabase signOut failed:', result.error);
+      }
+    }
+
+    clearProfileFromAppState();
+    resetAppState();
+    setIsLoggedIn(false);
+    setIsClientRegistered(false);
+    setSelectedClientId(null);
+    setCurrentBoard('sales');
+    setCurrentView('home');
+    setUserRole('sales');
+    traceWiring('logout.done', { mode: dataMode });
+  };
+
   return (
     <div className="min-h-screen bg-background">
       {!isMaximized && (
@@ -877,12 +900,7 @@ export default function App() {
           theme={theme}
           userRole={userRole}
           onSettingsClick={() => setCurrentView('settings-appearance')}
-          onLogout={() => {
-            setIsLoggedIn(false);
-            setIsClientRegistered(false);
-            setCurrentBoard('sales');
-            setCurrentView('home');
-          }}
+          onLogout={handleLogout}
         />
       )}
       {/* Only show sidebar if NOT on PALSS CHAT board and NOT maximized */}

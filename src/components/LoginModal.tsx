@@ -28,6 +28,9 @@ export function LoginModal({ isOpen, onClose, onLoginSuccess }: LoginModalProps)
     'newuser@palss.com': { hasPassword: false },
     'admin@palss.com': { hasPassword: true, password: 'admin123' },
   };
+  const isSupabaseEnabled =
+    getCurrentDataMode() === 'supabase' ||
+    (!!import.meta.env.VITE_SUPABASE_URL && !!import.meta.env.VITE_SUPABASE_ANON_KEY);
 
   const handleEmailSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -35,11 +38,7 @@ export function LoginModal({ isOpen, onClose, onLoginSuccess }: LoginModalProps)
     setIsLoading(true);
   
     // ✅ Supabaseモードなら「招待チェック」をスキップして次へ
-    const isSupabase =
-      getCurrentDataMode() === 'supabase' ||
-      (!!import.meta.env.VITE_SUPABASE_URL && !!import.meta.env.VITE_SUPABASE_ANON_KEY);
-  
-    if (isSupabase) {
+    if (isSupabaseEnabled) {
       setStep('enterPassword');
       setIsLoading(false);
       return;
@@ -47,13 +46,6 @@ export function LoginModal({ isOpen, onClose, onLoginSuccess }: LoginModalProps)
   
     // ---- ここから下はモック用（現状維持） ----
     setTimeout(() => {
-      const dataMode = getCurrentDataMode();
-      if (dataMode === 'supabase') {
-        setStep('enterPassword');
-        setIsLoading(false);
-        return;
-      }
-
       const user = invitedUsers[email as keyof typeof invitedUsers];
   
       if (!user) {
@@ -99,9 +91,7 @@ export function LoginModal({ isOpen, onClose, onLoginSuccess }: LoginModalProps)
     setError('');
     setIsLoading(true);
 
-    const dataMode = getCurrentDataMode();
-    
-    if (dataMode === 'supabase') {
+    if (isSupabaseEnabled) {
       // Supabase Auth
       handleSupabaseLogin();
     } else {

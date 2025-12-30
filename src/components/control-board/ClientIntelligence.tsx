@@ -7,7 +7,7 @@ export function ClientIntelligence() {
   const [isAddClientModalOpen, setIsAddClientModalOpen] = useState(false);
   
   const handleAddClient = (client: NewClientData) => {
-    addClient({
+    void addClient({
       name: client.name,
       industry: client.industry,
       mainContactName: client.contactPerson,
