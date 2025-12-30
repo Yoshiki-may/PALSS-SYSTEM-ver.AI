@@ -1,6 +1,6 @@
-# PALSS SYSTEM 仕様書 v0.1（SSOT準拠 / 主要ルート A・B・E）
+# PALSS SYSTEM 仕様書 v0.2（SSOT準拠 / 主要ルート A・B・E）
 
-Last updated: 2025-12-30  
+Last updated: 2025-12-31  
 Status: Draft（Figma→実装のギャップを埋めるための“暫定の正”）
 
 ---
@@ -104,6 +104,21 @@ Legacy（互換用/非永続）:
 
 **正規化（legacy → SSOT）**は `normalizeClientStage` で行い、unknown は `stage=null` で保存禁止。
 
+#### 4.2.1 ClientStage state machine（遷移ルール）
+**Happy path は一本道**（例外なしの標準遷移）:
+- `lead` → `first-appointment-scheduled` → `ai-url-issued` → `hearing-completed` → `proposal-preparing` → `proposal-meeting-scheduled` → `proposed` → `contracted` → `active`
+
+**例外ステート**:
+- `paused` / `lost` / `terminated`
+
+**復帰ルール**:
+- `paused` は **復帰可能**（`paused` → `active` のみ許可）
+- `lost` / `terminated` は **原則復帰不可**（再開は「新規作成」で対応）
+
+**例外遷移の扱い**:
+- Happy path 以外の遷移は **例外イベント** として扱う
+- 例外イベントは **理由必須**（`exceptionRaised`, `exceptionCleared` などのイベント名を推奨）
+
 ### 4.3 ClientEvent（監査/履歴: SSOT, append-only）
 イベント種別（SSOT）例:
 - `client-created`
@@ -198,6 +213,26 @@ Write Rules:
 - `saveAIOutputUsecase.execute` など Usecase 経由
 - イベント付きなら actorId 必須
 - 保存失敗時は **UI state を壊さない**
+
+### 5.3 AI input ledger（クライアント回答の append-only 台帳）
+クライアントの AI 回答は **再回答を許可**し、**append-only** で履歴を残す。
+
+**Append-only record schema（SSOT）**:
+- `id: string`
+- `clientId: string`
+- `questionnaireId: string`
+- `schemaVersion: string`
+- `answersRaw: unknown`（入力の生データ）
+- `answersNormalized: object`（正規化済み）
+- `submittedAt: ISO string`
+- `submittedBy: ActorId | "client" | "system"`
+- `source: "client" | "staff" | "import"`
+
+**運用ルール**:
+- 再回答は **新レコード追加**（上書き禁止）
+- UI は **最新 snapshot**（client AI SSOT）を読む
+- AI output は **inputRecordId + promptVersion + model** と紐付けて保存
+- AI output の評価は **decision / reasonTags / reviewerId / evaluatedAt** を記録
 
 ---
 
@@ -314,9 +349,11 @@ Write Rules:
 
 ここを確定しないと、実装が沼ります。優先順で質問します。
 
-### Q1（最優先）: ClientStage の「遷移ルール」はどこまで固定する？
-- 例: lead → first-appointment-scheduled → ai-url-issued → hearing-completed → proposal-preparing → contracted → active  
-- “戻す” は許容する？（戻すならイベントで表現するが、UI制約が必要）
+### Q1（決定済み）: ClientStage の「遷移ルール」
+- Happy path は一本道
+- `paused` のみ復帰可能（`paused` → `active`）
+- `lost` / `terminated` は復帰不可（再開は新規作成）
+- 例外遷移は理由必須（`exceptionRaised`, `exceptionCleared` など）
 
 ### Q2: AI URL 発行 → 回答 → AI出力反映 の責務分担
 - 「クライアントが回答する画面」は Client route（E）で確定？  
