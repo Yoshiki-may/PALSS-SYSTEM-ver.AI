@@ -23,6 +23,15 @@ export interface UserProfile {
   updatedAt?: string;
 }
 
+export type MemberContextStatus = 'ready' | 'missing' | 'error';
+
+export interface MemberContextResult {
+  status: MemberContextStatus;
+  profile?: UserProfile;
+  issues?: string[];
+  error?: string;
+}
+
 // ==============================
 // Get User Profile from Supabase
 // ==============================
@@ -217,6 +226,38 @@ export function validateProfile(profile: UserProfile | null): ProfileValidation 
     valid: issues.length === 0,
     issues,
   };
+}
+
+// ==============================
+// Resolve Member Context
+// ==============================
+
+export async function resolveMemberContext(authUid: string): Promise<MemberContextResult> {
+  try {
+    const profile = await getUserProfileByAuthUid(authUid);
+    if (!profile) {
+      return {
+        status: 'missing',
+        issues: ['membersテーブルにプロファイルが見つかりません'],
+      };
+    }
+
+    const validation = validateProfile(profile);
+    if (!validation.valid) {
+      return {
+        status: 'missing',
+        profile,
+        issues: validation.issues,
+      };
+    }
+
+    return { status: 'ready', profile, issues: [] };
+  } catch (error) {
+    return {
+      status: 'error',
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
 }
 
 // ==============================

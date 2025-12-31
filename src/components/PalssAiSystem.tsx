@@ -42,6 +42,13 @@ export function PalssAiSystem({ clientId, stage, onBack }: PalssAiSystemProps) {
   const [isCopied, setIsCopied] = useState(false);
 
   const clientData = clientId ? getClientById(clientId) : null;
+  if (clientId && !clientData) {
+    return (
+      <div className="bg-card rounded-2xl border border-border p-8">
+        <p className="text-muted-foreground">クライアントが見つかりません</p>
+      </div>
+    );
+  }
 
   // ステージに応じた初期機能を設定
   useEffect(() => {

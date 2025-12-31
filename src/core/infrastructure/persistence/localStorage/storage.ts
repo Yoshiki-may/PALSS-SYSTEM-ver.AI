@@ -83,6 +83,7 @@ export const STORAGE_KEYS = {
   CLIENT_EVENTS: 'palss_client_events',      // Client操作の履歴ログ（append-only）
   SCHEMA_VERSION: 'palss_schema_version',    // データスキーマのバージョン
   MIGRATION_REPORTS: 'palss_migration_reports', // Migrationの実行履歴
+  CACHE_VERSION: 'palss.cache.version',      // キャッシュバージョン
 } as const;
 
 // Re-export UI/System Storage Keys & Builders

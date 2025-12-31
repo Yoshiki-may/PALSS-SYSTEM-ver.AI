@@ -15,6 +15,8 @@ import {
   setLastPulledAt,
   setLastFullPulledAt,
   setTableError,
+  incrementEmptyPulls,
+  resetTableState,
   shouldFullPull
 } from './autoPullState';
 
@@ -180,6 +182,12 @@ async function pullClients(repos: any, breakdown: any): Promise<number> {
         const latestTimestamp = getLatestTimestamp(allItems);
         if (latestTimestamp) {
           setLastPulledAt(tableName, latestTimestamp);
+        }
+      } else if (since) {
+        const emptyPulls = incrementEmptyPulls(tableName);
+        if (emptyPulls >= 1) {
+          console.warn(`[autoPull] ${tableName}: empty incremental pull; forcing full pull next time`);
+          resetTableState(tableName);
         }
       }
       

@@ -127,7 +127,7 @@ class SupabaseTaskRepository implements ITaskRepository {
       .order('updated_at', { ascending: true });
     
     if (options?.since) {
-      query = query.gt('updated_at', options.since);
+      query = query.gte('updated_at', options.since);
     }
     
     if (options?.limit) {
@@ -227,7 +227,7 @@ class SupabaseApprovalRepository implements IApprovalRepository {
       .order('updated_at', { ascending: true });
     
     if (options?.since) {
-      query = query.gt('updated_at', options.since);
+      query = query.gte('updated_at', options.since);
     }
     
     if (options?.limit) {
@@ -334,7 +334,7 @@ class SupabaseCommentRepository implements ICommentRepository {
       .order('created_at', { ascending: true });
     
     if (options?.since) {
-      query = query.gt('created_at', options.since);
+      query = query.gte('created_at', options.since);
     }
     
     if (options?.limit) {
@@ -434,7 +434,7 @@ class SupabaseContractRepository implements IContractRepository {
       .order('updated_at', { ascending: true });
     
     if (options?.since) {
-      query = query.gt('updated_at', options.since);
+      query = query.gte('updated_at', options.since);
     }
     
     if (options?.limit) {
@@ -537,7 +537,7 @@ class SupabaseNotificationRepository implements INotificationRepository {
       .order('created_at', { ascending: true });
     
     if (options?.since) {
-      query = query.gt('created_at', options.since);
+      query = query.gte('created_at', options.since);
     }
     
     if (options?.limit) {
@@ -633,7 +633,7 @@ class SupabaseClientRepository implements IClientRepository {
       .order('updated_at', { ascending: true });
     
     if (options?.since) {
-      query = query.gt('updated_at', options.since);
+      query = query.gte('updated_at', options.since);
     }
     
     if (options?.limit) {

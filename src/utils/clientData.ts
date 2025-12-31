@@ -5,20 +5,23 @@
 import { storage } from './storage';
 import { Client, addClient, getAllClients as getDBClients, getCurrentUser, setCurrentUser as setDBCurrentUser } from './mockDatabase';
 import { getOutboxItems, syncPendingOutboxItems, addOutboxItem, updateOutboxItem, deleteOutboxItem, getPendingOutboxCount, updateEntityFieldVersion, getEntityFieldVersion } from './outbox';
-import { isSupabaseAvailable } from './supabase';
+import { getSupabaseClient, isSupabaseAvailable } from './supabase';
 import { traceWiring } from '../modules/debug/wiringTrace';
 import type { Database } from '../types/database.types';
 import { STORAGE_KEYS } from '../core/infrastructure/persistence/localStorage/storage';
-import { CLIENT_STAGE, LEGACY_STAGE } from '../core/modules/clients/domain/constants/status';
+import { CLIENT_EVENT_TYPE, CLIENT_STAGE, LEGACY_STAGE } from '../core/modules/clients/domain/constants/status';
 import { TASK_STATUS, type TaskStatus } from '../core/shared/domain/constants/taskStatus';
 import { APPROVAL_STATUS, type ApprovalStatus } from '../core/shared/domain/constants/approvalStatus';
 import { CONTENT_TYPE, type ContentType } from '../core/shared/domain/constants/contentType';
 import { CONTENT_STATUS, type ContentStatus } from '../core/shared/domain/constants/contentStatus';
+import type { ActorId } from '../core/shared/domain/types/actor';
 
 import { normalizeTask, normalizeApproval, touchTask, touchApproval, normalizeTasks, normalizeApprovals } from './dataMigration';
 // Phase 9.3: Repository経由でデータ取得
 import { getTaskRepository, getApprovalRepository, getNotificationRepository, getClientRepository } from '../repositories';
 import { getCurrentAuthUser } from './auth';
+import { getCurrentProfile } from './userProfile';
+import { createClientEvent } from '../types/event';
 // ✅ Step 4: generateAdditionalClients import削除（不要）
 import { getAllContracts, type Contract } from './contractData';
 // ✅ P1 AUDIT: SSOT型参照を追加
@@ -160,7 +163,7 @@ export const clearAllClientData = () => {
 // ヘルパー関数 - LocalStorageとの統合
 export const getClientById = (id: string): ClientData | undefined => {
   // まずLocalStorageから新しく追加されたクライアントを探す
-  const dbClients = getDBClients();
+  const dbClients = getNormalizedDBClients();
   const dbClient = dbClients.find(c => c.id === id);
   
   if (dbClient) {
@@ -197,7 +200,12 @@ const syncClientPipelineStages = (clients: Client[]) => {
   let hasUpdates = false;
 
   clients.forEach((client) => {
-    const contractStatus = (client as any).contractStatus || (client as any).pipelineStage;
+    const contractStatus =
+      (client as any).contractStatus ||
+      (client as any).pipelineStage ||
+      (client as any).stage ||
+      (client as any).contract_status ||
+      (client as any).pipeline_stage;
     if (contractStatus && pipelineData[client.id] !== contractStatus) {
       pipelineData[client.id] = contractStatus;
       hasUpdates = true;
@@ -210,7 +218,12 @@ const syncClientPipelineStages = (clients: Client[]) => {
 };
 
 const mapRepoClientToDBClient = (client: any): Client => {
-  const contractStatus = client.contractStatus || client.pipelineStage;
+  const contractStatus =
+    client.contractStatus ||
+    client.pipelineStage ||
+    client.stage ||
+    client.contract_status ||
+    client.pipeline_stage;
   const company = client.company || client.name || '未設定';
   const contactName = client.contactPerson || client.mainContactName || client.name || company;
   const email = client.email || client.contactEmail || '';
@@ -224,20 +237,37 @@ const mapRepoClientToDBClient = (client: any): Client => {
     name: contactName,
     company,
     status,
-    assignedTo: client.assignedTo || client.salesRepId || 'unknown',
-    createdAt: client.createdAt || new Date().toISOString(),
-    updatedAt: client.updatedAt || new Date().toISOString(),
-    createdBy: client.createdBy || client.salesRepId || 'unknown',
+    assignedTo: client.assignedTo || client.salesRepId || client.sales_rep_id || 'unknown',
+    createdAt: client.createdAt || client.created_at || new Date().toISOString(),
+    updatedAt: client.updatedAt || client.updated_at || new Date().toISOString(),
+    createdBy: client.createdBy || client.salesRepId || client.sales_rep_id || 'unknown',
     industry: client.industry,
     budget: client.monthlyFee,
     notes,
   };
 };
 
+const safeRepoCall = async <T>(action: () => Promise<T>): Promise<{ data: T | null; error?: string }> => {
+  try {
+    return { data: await action() };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return { data: null, error: message };
+  }
+};
+
 const refreshClientsFromRepository = async (): Promise<void> => {
   const repo = getClientRepository();
   try {
-    const repoClients = await repo.getAllClients();
+    const result = await safeRepoCall(() => repo.getAllClients());
+    if (!result.data) {
+      if (result.error) {
+        traceWiring('clients.list.error', { message: result.error });
+        console.error('[clientData] Failed to refresh clients from repository:', result.error);
+      }
+      return;
+    }
+    const repoClients = result.data;
     traceWiring('clients.list.supabase', { count: repoClients.length });
 
     const mappedClients = repoClients.map(mapRepoClientToDBClient);
@@ -272,9 +302,131 @@ const scheduleClientsRefresh = () => {
   });
 };
 
+const normalizeTimestamp = (value: unknown, fallback: string): string => {
+  if (typeof value === 'string' && !Number.isNaN(Date.parse(value))) {
+    return value;
+  }
+  return fallback;
+};
+
+const normalizeStatus = (value: unknown): Client['status'] => {
+  if (value === 'active' || value === 'inactive' || value === 'pending') {
+    return value;
+  }
+  if (value === 'paused') return 'inactive';
+  if (value === 'negotiating') return 'pending';
+  return 'inactive';
+};
+
+const normalizeClientRecord = (raw: Partial<Client> & Record<string, any>): Client | null => {
+  const id = typeof raw.id === 'string' ? raw.id : typeof raw.client_id === 'string' ? raw.client_id : '';
+  if (!id) {
+    return null;
+  }
+
+  const fallbackName = typeof raw.name === 'string' ? raw.name : '';
+  const fallbackCompany = typeof raw.company === 'string' ? raw.company : '';
+  const company = fallbackCompany || fallbackName || '未設定';
+  const name = fallbackName || company || '未設定';
+  const now = new Date().toISOString();
+  const createdAt = normalizeTimestamp(raw.createdAt || raw.created_at, now);
+  const updatedAt = normalizeTimestamp(raw.updatedAt || raw.updated_at, createdAt);
+
+  return {
+    id,
+    name,
+    company,
+    status: normalizeStatus(raw.status),
+    assignedTo: typeof raw.assignedTo === 'string' ? raw.assignedTo : typeof raw.assigned_to === 'string' ? raw.assigned_to : 'unknown',
+    createdAt,
+    updatedAt,
+    createdBy: typeof raw.createdBy === 'string' ? raw.createdBy : typeof raw.created_by === 'string' ? raw.created_by : 'unknown',
+    industry: typeof raw.industry === 'string' ? raw.industry : undefined,
+    budget: typeof raw.budget === 'number' ? raw.budget : undefined,
+    nextMeeting: typeof raw.nextMeeting === 'string' ? raw.nextMeeting : undefined,
+    notes: typeof raw.notes === 'string' ? raw.notes : undefined,
+  };
+};
+
+const needsClientMigration = (raw: Partial<Client> & Record<string, any>): boolean => {
+  if (!raw) return true;
+  if (!raw.id || !raw.company || !raw.name || !raw.createdAt || !raw.updatedAt || !raw.status) {
+    return true;
+  }
+  if ('created_at' in raw || 'updated_at' in raw || 'client_id' in raw) {
+    return true;
+  }
+  if (typeof raw.createdAt === 'string' && Number.isNaN(Date.parse(raw.createdAt))) {
+    return true;
+  }
+  if (typeof raw.updatedAt === 'string' && Number.isNaN(Date.parse(raw.updatedAt))) {
+    return true;
+  }
+  return false;
+};
+
+const getNormalizedDBClients = (): Client[] => {
+  const rawClients = getDBClients() as Array<Partial<Client> & Record<string, any>>;
+  const normalized: Client[] = [];
+  let shouldMigrate = false;
+  let dropped = 0;
+
+  rawClients.forEach((raw) => {
+    if (needsClientMigration(raw)) {
+      shouldMigrate = true;
+    }
+    const normalizedClient = normalizeClientRecord(raw);
+    if (!normalizedClient) {
+      dropped += 1;
+      shouldMigrate = true;
+      return;
+    }
+    normalized.push(normalizedClient);
+  });
+
+  if (shouldMigrate) {
+    if (dropped > 0) {
+      console.warn('[clientData] Dropped invalid client records:', dropped);
+    }
+    storage.set(STORAGE_KEYS.CLIENTS, normalized);
+  }
+
+  return normalized;
+};
+
+export const migrateClientCache = (): { migrated: boolean; dropped: number; count: number } => {
+  const rawClients = getDBClients() as Array<Partial<Client> & Record<string, any>>;
+  const normalized: Client[] = [];
+  let shouldMigrate = false;
+  let dropped = 0;
+
+  rawClients.forEach((raw) => {
+    if (needsClientMigration(raw)) {
+      shouldMigrate = true;
+    }
+    const normalizedClient = normalizeClientRecord(raw);
+    if (!normalizedClient) {
+      dropped += 1;
+      shouldMigrate = true;
+      return;
+    }
+    normalized.push(normalizedClient);
+  });
+
+  if (shouldMigrate) {
+    if (dropped > 0) {
+      console.warn('[clientData] Dropped invalid client records:', dropped);
+    }
+    storage.set(STORAGE_KEYS.CLIENTS, normalized);
+  }
+
+  return { migrated: shouldMigrate, dropped, count: normalized.length };
+};
+
 // LocalStorageのClient型をClientData型に変換
 function convertDBClientToClientData(dbClient: Client): ClientData {
-  const initials = dbClient.company.substring(0, 2).toUpperCase();
+  const safeCompany = dbClient.company || dbClient.name || '未設定';
+  const initials = safeCompany.slice(0, 2).toUpperCase();
   
   // notesから連絡先情報を抽出
   let email = '';
@@ -376,7 +528,7 @@ export const getAllClients = (): ClientData[] => {
   }
 
   // LocalStorageのクライアントを取得
-  const dbClients = getDBClients();
+  const dbClients = getNormalizedDBClients();
   
   // LocalStorageのクライアントをClientData形式に変換
   const dynamicClients = dbClients.map(convertDBClientToClientData);
@@ -999,41 +1151,101 @@ export const addClient = async (
     const mode = isSupabaseAvailable();
     const repo = getClientRepository();
     const authUser = getCurrentAuthUser();
+    const profile = getCurrentProfile() as { orgId?: string; org_id?: string } | null;
+    const orgId = profile?.orgId || profile?.org_id;
+    const actorId = authUser?.id;
+    const supabase = getSupabaseClient();
     
     // supabaseモードのみoutbox追加
     let outboxId: string | undefined;
     if (mode) {
+      if (!orgId || !actorId) {
+        console.error('[clientData] Missing orgId or auth user for client creation', {
+          orgId,
+          actorId,
+        });
+        return null;
+      }
+      if (!supabase) {
+        console.error('[clientData] Supabase client unavailable for client creation');
+        return null;
+      }
       outboxId = addOutboxItem('client.create', {
         ...client,
-        org_id: authUser?.org_id
+        org_id: orgId,
+        sales_rep_id: actorId
       });
     }
     
+    console.info('[clientData] createClient.start', { mode: mode ? 'supabase' : 'mock' });
     traceWiring('clients.create.start', { mode: mode ? 'supabase' : 'mock' });
 
-    const payload = mode
-      ? {
-          name: client.name,
-          industry: client.industry,
-          contractStatus: 'lead',
-          salesRepId: authUser?.id,
-          directionRepId: authUser?.id,
-        }
-      : {
-          name: client.mainContactName || client.name,
-          company: client.name,
-          status: 'pending',
-          assignedTo: authUser?.id || 'unknown',
-          createdBy: authUser?.id || 'unknown',
-          industry: client.industry,
-          contactPerson: client.mainContactName || '',
-          email: client.mainContactEmail || `temp-${Date.now()}@example.com`,
-          contractStatus: 'pending',
-          monthlyFee: 0
-        };
+    if (mode) {
+      const payload = {
+        name: client.name,
+        org_id: orgId,
+        sales_rep_id: actorId,
+        stage: CLIENT_STAGE.LEAD,
+        direction_rep_id: null,
+        industry: client.industry ?? null,
+      };
 
-    const created = await repo.createClient(payload as any);
+      console.info('[clientData] createClient.request', payload);
+      const { data, error } = await supabase
+        .from('clients')
+        .insert(payload)
+        .select('*')
+        .single();
 
+      if (error || !data) {
+        console.error('[clientData] createClient.failed', error);
+        throw new Error(error?.message || 'Failed to create client');
+      }
+
+      console.info('[clientData] createClient.success', { id: data.id });
+      traceWiring('clients.create.success', { id: data.id });
+
+      if (outboxId) {
+        updateOutboxItem(outboxId, {
+          status: 'sent',
+          lastAttemptAt: new Date().toISOString()
+        });
+      }
+
+      const clients = getNormalizedDBClients();
+      const newClient = mapRepoClientToDBClient(data);
+      const updated = clients.some(c => c.id === newClient.id)
+        ? clients.map(c => (c.id === newClient.id ? newClient : c))
+        : [...clients, newClient];
+      storage.set(STORAGE_KEYS.CLIENTS, updated);
+      syncClientPipelineStages([data as Client]);
+      notifyClientAdded(client.name, newClient.id);
+      window.dispatchEvent(new Event('client-added'));
+
+      return newClient;
+    }
+
+    const payload = {
+      name: client.mainContactName || client.name,
+      company: client.name,
+      status: 'pending',
+      assignedTo: authUser?.id || 'unknown',
+      createdBy: authUser?.id || 'unknown',
+      industry: client.industry,
+      contactPerson: client.mainContactName || '',
+      email: client.mainContactEmail || `temp-${Date.now()}@example.com`,
+      contractStatus: 'pending',
+      monthlyFee: 0
+    };
+
+    const result = await safeRepoCall(() => repo.createClient(payload as any));
+    if (!result.data) {
+      console.error('[clientData] createClient.failed', result.error);
+      throw new Error(result.error || 'Failed to create client');
+    }
+    const created = result.data;
+
+    console.info('[clientData] createClient.success', { id: created.id });
     traceWiring('clients.create.success', { id: created.id });
 
     if (outboxId) {
@@ -1043,12 +1255,12 @@ export const addClient = async (
       });
     }
 
-    const clients = getDBClients();
+    const clients = getNormalizedDBClients();
     const newClient = mapRepoClientToDBClient(created);
-    const exists = clients.some(c => c.id === newClient.id);
-    if (!exists) {
-      storage.set(STORAGE_KEYS.CLIENTS, [...clients, newClient]);
-    }
+    const updated = clients.some(c => c.id === newClient.id)
+      ? clients.map(c => (c.id === newClient.id ? newClient : c))
+      : [...clients, newClient];
+    storage.set(STORAGE_KEYS.CLIENTS, updated);
     syncClientPipelineStages([created] as Client[]);
     notifyClientAdded(client.name, newClient.id);
     window.dispatchEvent(new Event('client-added'));
@@ -1058,7 +1270,7 @@ export const addClient = async (
     traceWiring('clients.create.error', {
       message: error instanceof Error ? error.message : String(error)
     });
-    console.error('Failed to add client:', error);
+    console.error('[clientData] Failed to add client:', error);
     return null;
   }
 };
@@ -1348,12 +1560,13 @@ export const getPipelineTaskTemplates = (stage: string): Array<{ title: string; 
 };
 
 // パイプラインステージを更新
-export const updateClientPipelineStage = (
+export const updateClientPipelineStage = async (
   clientId: string,
   pipelineStage: 'lead' | 'proposal' | 'negotiation' | 'contract' | 'active'
-): boolean => {
+): Promise<boolean> => {
   try {
     const pipelineData = storage.get<Record<string, string>>('palss_client_pipeline_stage') || {};
+    const previousStage = pipelineData[clientId] || null;
     pipelineData[clientId] = pipelineStage;
     storage.set('palss_client_pipeline_stage', pipelineData);
     
@@ -1367,6 +1580,55 @@ export const updateClientPipelineStage = (
     };
     
     const newContractStatus = contractStatusMapping[pipelineStage];
+
+    if (isSupabaseAvailable()) {
+      const supabase = getSupabaseClient();
+      const authUser = getCurrentAuthUser();
+      const profile = getCurrentProfile() as { orgId?: string; org_id?: string } | null;
+      const orgId = profile?.orgId || profile?.org_id;
+
+      if (supabase) {
+        const { error } = await supabase
+          .from('clients')
+          .update({ stage: pipelineStage })
+          .eq('id', clientId)
+          .select('id')
+          .single();
+        if (error) {
+          console.error('[clientData] Failed to update client stage in Supabase:', error);
+        }
+      } else {
+        console.warn('[clientData] Supabase client unavailable for stage update');
+      }
+
+      if (supabase && orgId && authUser?.id) {
+        const event = createClientEvent({
+          clientId,
+          type: CLIENT_EVENT_TYPE.STAGE_CHANGED,
+          payload: {
+            prevStage: previousStage ?? undefined,
+            nextStage: pipelineStage,
+          },
+          actorId: `user:${authUser.id}` as ActorId,
+        });
+
+        const { error } = await supabase.from('client_events').insert({
+          id: event.eventId,
+          org_id: orgId,
+          client_id: clientId,
+          event_type: event.type,
+          actor_id: authUser.id,
+          payload: event.payload,
+          created_at: event.createdAt,
+        });
+
+        if (error) {
+          console.error('[clientData] Failed to append client event:', error);
+        }
+      } else {
+        console.warn('[clientData] client_events append skipped: missing supabase/orgId/actor');
+      }
+    }
     
     // LocalStorageのクライアントデータを更新
     const dbClients = getDBClients();
