@@ -599,6 +599,42 @@ class SupabaseClientRepository implements IClientRepository {
     return toCamelCase(data);
   }
 
+  async transitionClientStage(params: {
+    clientId: string;
+    nextStage: string;
+    actorId: string;
+    notes?: string;
+  }): Promise<Client> {
+    if (!this.supabase) throw new Error('Supabase not configured');
+    const { data, error } = await this.supabase.rpc('transition_client_stage', {
+      client_id: params.clientId,
+      next_stage: params.nextStage,
+      actor_id: params.actorId,
+      notes: params.notes ?? null,
+    });
+    if (error) throw error;
+    const row = Array.isArray(data) ? data[0] : data;
+    if (!row) throw new Error('transition_client_stage returned empty result');
+    return toCamelCase(row);
+  }
+
+  async assignDirectionRep(params: {
+    clientId: string;
+    directionRepId: string | null;
+    actorId: string;
+  }): Promise<Client> {
+    if (!this.supabase) throw new Error('Supabase not configured');
+    const { data, error } = await this.supabase.rpc('assign_direction_rep', {
+      client_id: params.clientId,
+      direction_uid: params.directionRepId,
+      actor_id: params.actorId,
+    });
+    if (error) throw error;
+    const row = Array.isArray(data) ? data[0] : data;
+    if (!row) throw new Error('assign_direction_rep returned empty result');
+    return toCamelCase(row);
+  }
+
   async deleteClient(id: string): Promise<void> {
     if (!this.supabase) throw new Error('Supabase not configured');
     const { error } = await this.supabase.from('clients').delete().eq('id', id);

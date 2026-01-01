@@ -51,6 +51,27 @@ export interface IClientRepository {
    * クライアント更新
    */
   updateClient(id: string, updates: Partial<Client>): Promise<Client>;
+
+  /**
+   * Stage遷移（RPC対応がある場合のみ実装）
+   * - Supabase: stage更新 + client_events追記を同一トランザクションで実行
+   * - Legacy/Mock: 未実装ならUsecase側でフォールバック
+   */
+  transitionClientStage?: (params: {
+    clientId: string;
+    nextStage: string;
+    actorId: string;
+    notes?: string;
+  }) => Promise<Client>;
+
+  /**
+   * Direction任命（RPC対応がある場合のみ実装）
+   */
+  assignDirectionRep?: (params: {
+    clientId: string;
+    directionRepId: string | null;
+    actorId: string;
+  }) => Promise<Client>;
   
   /**
    * クライアント削除

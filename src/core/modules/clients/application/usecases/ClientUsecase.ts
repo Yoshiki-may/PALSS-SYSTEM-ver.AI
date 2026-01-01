@@ -173,6 +173,18 @@ export class ClientUsecase implements IClientUsecase {
 
     const prevStage = client.contractStatus;
 
+    // Supabase RPC対応がある場合は原子的に遷移（stage更新 + event append）
+    if (this.clientRepo.transitionClientStage) {
+      await this.clientRepo.transitionClientStage({
+        clientId: params.clientId,
+        nextStage: params.nextStage,
+        actorId: params.actorId,
+        notes: params.notes,
+      });
+      console.log(`[ClientUsecase] Stage transition (RPC): ${prevStage} → ${params.nextStage} (Actor: ${params.actorId})`);
+      return;
+    }
+
     // Stage更新 + Event append（同一操作）
     await this.clientRepo.updateClient(params.clientId, {
       contractStatus: params.nextStage,
@@ -249,6 +261,17 @@ export class ClientUsecase implements IClientUsecase {
     // 変更がない場合はスキップ
     if (prevOwnerId === params.directionRepId) {
       console.log(`[ClientUsecase] Direction owner unchanged for ${params.clientId}. Skipping.`);
+      return;
+    }
+
+    // Supabase RPC対応がある場合は原子的に任命（owner更新 + event append）
+    if (this.clientRepo.assignDirectionRep) {
+      await this.clientRepo.assignDirectionRep({
+        clientId: params.clientId,
+        directionRepId: params.directionRepId ?? null,
+        actorId: params.actorId,
+      });
+      console.log(`[ClientUsecase] Direction owner changed (RPC): ${prevOwnerId} → ${params.directionRepId} (Actor: ${params.actorId})`);
       return;
     }
 
