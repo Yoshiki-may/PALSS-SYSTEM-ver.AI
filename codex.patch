@@ -1,0 +1,2270 @@
+diff --git a/codex.patch b/codex.patch
+new file mode 100644
+index 0000000..e69de29
+diff --git a/src/docs/Plan/Plan7/gotoplan7.md b/src/docs/Plan/Plan7/gotoplan7.md
+new file mode 100644
+index 0000000..a10cad7
+--- /dev/null
++++ b/src/docs/Plan/Plan7/gotoplan7.md
+@@ -0,0 +1,606 @@
++PALSS SYSTEM — SSOTゲート本番寄せ／Direction E2E→アプリ統合→AI統合仕様書 完全実行プラン v2.0
++1. この計画の前提（いま確定している“正”）
++
++この計画は「現状の確定状態」を前提にしています。ここがブレると後工程が崩れるため、最初に固定します。
++
++1.1 DB側で確定したこと（PASS）
++
++**Direction E2E（DB側）**は PASS
++
++Sales が clients.direction_rep_id を更新（任命）できる
++
++Direction は 任命済みクライアントのみ可視（RLS合格）
++
++Direction が clients.stage を更新できる（ai-url-issued 反映確認済）
++
++client_events に type='stage-changed' を INSERTできる
++
++client_events は append-only（UPDATE/DELETEが P0001 で拒否されるのを実測）
++
++members 42P17 infinite recursionは解消
++
++members_select_support_all を、policy内でmembers参照しない public.is_support() 経由に変更
++
++Step10（support）と Step11（direction）を 実測でPASS
++
++1.2 仕様策定上の重要な“罠”をルール化したこと
++
++set_config() を CTE に入れるだけだと 最適化で消えて JWT注入が不発になる
++→ 検証SQLは **DOブロック（perform set_config）**を標準にする
++
++“同一SQL内での参照”は読み違えが起き得る
++→ UPDATE ... RETURNING か 別SQLで確定する（今回の学び）
++
++2. この計画のゴール（最終状態）
++
++この実行プランを完走したとき、社内エンジニアに **「すぐ統合できる仕様書パック」**として渡せる状態にします。
++
++2.1 最終成果物（Handoff Pack）— 必ずこの構成で揃える
++
++仕様書の置き場・名前を固定して「探す時間」をゼロにします。
++
++src/docs/
++  README.md                                # 索引（入口）
++  ssot-gate/
++    PHASE_A_DB_CONTRACT.md                 # 既存
++    PHASE_B_RLS_PROD.md                    # 今回更新済（検証ログ整形まで）
++    DIRECTION_E2E.md                       # 今回更新済（検証ログ整形まで）
++    TROUBLESHOOTING.md                     # 可能なら（既存 or 追加）
++  data/
++    CLIENT_DATA_DICTIONARY.md              # ★最重要：DBのデータ辞書
++    DASHBOARD_FIELD_MAP.md                 # ★最重要：画面→内部名→DB列の地図
++    SSOT_EVENT_CATALOG.md                  # event type / payload規約（統一）
++  app/
++    APP_E2E_PLAYBOOK.md                    # UI操作E2E手順（Sales/Direction/Support）
++    MODE_AB_IMPLEMENTATION_GUIDE.md        # SSOT切替・依存方向・禁止事項
++  ai/
++    CLIENT_CONTEXT_BUNDLE.md               # AIが引くべきデータ束（SQL/例/注意）
++    AI_INTEGRATION_NOTES.md                # 権限/取得方式/運用上の注意
++
++2.2 仕様書としての完成条件（社内共有のチェックリスト）
++
++このチェックリストを満たしたら「共有して統合開始できる状態」です。
++
++ src/docs/README.md に 読む順序がある（初見でも迷わない）
++
++ CLIENT_DATA_DICTIONARY.md に clients / client_events / members / orgs が整理されている
++
++ DASHBOARD_FIELD_MAP.md に ダッシュボード（画面）ごとの項目→DB列が書かれている
++
++ SSOT_EVENT_CATALOG.md に client_events.type（enum）の 全値と payload の推奨キーがある
++
++ APP_E2E_PLAYBOOK.md に「UIでE2Eを踏む手順」があり、期待結果が明記されている
++
++ CLIENT_CONTEXT_BUNDLE.md に AIが最低限取得すべき“束”（クエリ例＋JSON例＋安定キー）がある
++
++ 重要な判断（default廃止/招待設計/RPC化など）が 決定事項として明記されている（口頭依存ゼロ）
++
++3. “絶対にエラーが出ない”に近づけるための実行原則
++
++エラーゼロを「保証」はできませんが、起きにくい・起きても即検知・即復旧に寄せます。
++
++3.1 変更管理の鉄則
++
++変更は必ず1つずつ（1PR=1目的、DBとUIを混ぜない）
++
++SQLは必ずファイル化（SQL Editor で叩いたものも最終的に repo に残す）
++
++“検証用の更新”は BEGIN→ROLLBACK を原則（本番データを汚さない）
++
++Gate（後述）を通らない変更は マージしない
++
++3.2 Gate（検証）設計：各フェーズに必ず出口を作る
++
++DB Gate：RLS/更新/append-only の検証SQLが PASS
++
++Docs Gate：索引と辞書が整い、第三者が迷わず辿れる
++
++App Gate：Playbook通りに UI E2E が再現できる
++
++AI Gate：AI担当が「どの列をどこから引くか」迷わない
++
++4. 最適化したフェーズ構成（なぜこの順番が最適か）
++
++あなたの状況では、**AI統合のボトルネックは「データの所在と名前」**です。
++したがって最初に データ辞書＋画面地図＋イベント規約を固めるのが最短で全員を前に進めます。
++
++一方で、アプリ側E2Eは「SSOTが実運用で破綻しない」証明なので、辞書が固まった直後に入れます。
++その後に招待（invites）やRPCなど「プロダクト運用の完成」へ繋げます。
++
++Phase 0：プロジェクト固定（現状スナップショット／基準点を作る）
++目的
++
++いまの DB / RLS / function / enum / docs の状態を **“基準点（Baseline）”**として固定し、以後の議論・検証の土台を作る。
++
++入力
++
++既に PASS 済みの検証結果（今回）
++
++Supabase Dashboard（SQL Editor）アクセス
++
++リポジトリ（docs を置ける）
++
++作業手順
++0.1 Baselineの取得（DBメタ情報をテキスト化して残す）
++
++pg_policies：members / clients / client_events の一覧を保存
++
++関数定義：set_updated_at(), block_client_events_mutation(), is_support()
++
++enum一覧：client_stage, client_event_type, member_role
++
++保存先：src/docs/ssot-gate/VERIFICATION_BASELINE.md（新規）でも良いし、各docs末尾でも良い
++最重要は「後から同じ状態に戻せる」こと。
++
++0.2 検証SQLテンプレの標準化
++
++JWT注入は DOブロックで統一
++
++期待結果（PASS条件）をSQL直下にコメントで明記
++
++Gate（完了条件）
++
++Baseline情報が docs に残っている
++
++誰が見ても「今のDBはこういう状態」と説明できる
++
++Phase 1：ドキュメント索引（入口）を完成させる
++目的
++
++社内共有で迷子を生まない。「読む順番」を固定して、以後の仕様書が増えても崩れない入口を作る。
++
++作業手順
++1.1 src/docs/README.md を作成
++
++最低限、この構造で書く：
++
++まず読む（5分）
++
++SSOTの定義（Supabaseが正）
++
++ロール（Sales/Direction/Support）の意味
++
++DB契約（Phase A）→ RLS（Phase B）→ Direction E2E → App E2E → AI統合
++
++“よくあるトラブル”へのリンク
++
++1.2 既存docsの体裁修正（最重要）
++
++PHASE_B_RLS_PROD.md / DIRECTION_E2E.md
++
++検証SQL（コードブロック）
++
++検証ログ（コードブロック外）
++
++を必ず分離
++※今のCodex出力はログがSQLブロック内に混ざりやすいのでここを矯正する
++
++Gate
++
++READMEから目的のドキュメントに迷わず辿れる
++
++仕様の参照先が1箇所にまとまる（散らばらない）
++
++Phase 2：CLIENT_DATA_DICTIONARY（DBのデータ辞書）を作る
++目的
++
++AIチーム・社内エンジニアが、DBのどのテーブルのどの列が何を意味するかを迷わず理解できる状態にする。
++ここが弱いと統合が必ず遅れる。
++
++作業手順（丁寧に）
++2.1 対象テーブルを確定（最小でもこれ）
++
++public.clients
++
++public.client_events
++
++public.members
++
++public.orgs
++
++2.2 各テーブルについて「列の一覧」を機械的に取得し貼る
++
++information_schema.columns を使い、列/型/NULL/default を抜き出す
++
++docsに貼る（手作業でもOKだが、コピペミスが起きないようSQL結果を貼る）
++
++2.3 意味の定義（これが仕様書の価値）
++
++各列に以下を付ける：
++
++ビジネス意味（例：stage = 営業フローの状態）
++
++更新者（Sales/Direction/Supportの誰が変えるか）
++
++更新タイミング（いつ変わるか）
++
++関連イベント（変えたら client_events に何が残るべきか）
++
++AI利用観点（必須/推奨/任意）
++
++2.4 enum を必ず辞書に含める（統合の地雷除去）
++
++public.client_stage の全値と意味
++
++public.client_event_type の全値と意味
++
++public.member_role の全値と意味
++
++2.5 「AIが必要とする最小セット」を定義（必須/推奨/任意）
++
++例（仮）：
++
++必須：clients.id/name/stage/org_id/owner ids
++
++推奨：client_events（stage-changed履歴）
++
++任意：拡張属性（URLやメモ等、存在するなら）
++
++Gate
++
++社内エンジニアが「clientsのstageって何？どこで変わる？」に即答できる
++
++AI担当が「どの列をまず引けばよいか」迷わない
++
++Phase 3：SSOT_EVENT_CATALOG（イベント規約）を作る
++目的
++
++AIチームが最も嫌うのは「ログがあるが解釈ができない」こと。
++そこで client_events を “解釈できる” 形に定義します。
++
++作業手順
++3.1 client_events.type を正として固定
++
++type は enum（正）
++
++event_type（text）は存在するが 仕様上は非推奨（レガシー扱い） と明記
++
++「今後の実装は type を使う」
++
++「event_type は削除候補だが今は触らない」等、方針を決めて書く
++
++3.2 typeごとのpayload推奨キーを定義（ここが重要）
++
++例：
++
++stage-changed：
++
++payload.from_stage（string）
++
++payload.to_stage（string）
++
++direction-owner-changed：
++
++payload.from_direction_rep_id
++
++payload.to_direction_rep_id
++
++client-created：
++
++payload.initial_stage 等
++
++※完全なJSON schema化は後工程でもOKだが、最低限キー規約はここで固定する
++
++3.3 actor_id の意味（監査の核）を明記
++
++actor_id = auth.uid()（操作主体）
++
++Supportやシステム実行の場合の扱い（今後の方針）
++
++Gate
++
++AI側がイベントを見て「何が起きたか」を機械的に判定できる
++
++app実装者が「何をinsertすればよいか」迷わない
++
++Phase 4：DASHBOARD_FIELD_MAP（画面→内部名→DB列の地図）を作る
++目的
++
++あなたの要望のど真ん中：
++
++クライアントに紐づくデータがどのダッシュボードのどこにあるのか
++それが何という名前なのか
++共有後にすぐ統合できる状態
++
++を作ります。
++
++ここは“事故りやすい”のでプロセスを固定します
++4.0 用語を固定
++
++ダッシュボード：社内で呼んでいる画面群（Sales Dashboard / Direction Dashboard等）
++
++画面：URL/Route単位（例：/sales/clients, /direction/clients/:id）
++
++UIラベル：画面に見えている文字（例：ステージ、担当者）
++
++内部名：変数/props/フォーム名（例：stage, directionRepId, client.name）
++
++SSOT参照：public.clients.stage のような正本参照
++
++4.1 画面棚卸し（Inventory）を作る
++
++最低限この表を先に作る：
++
++ロール	画面名	Route	ファイルパス	主コンポーネント
++
++※ここを埋めるのが最初の勝ち筋（迷子が消える）
++
++4.2 各画面ごとに「フィールド表」を作る（これが本体）
++
++テンプレ（必ずこれを使う）：
++
++UI領域	UIラベル	内部名	種別（表示/入力）	SSOTソース	型/enum	更新者	イベント	備考
++
++更新者＝Sales/Direction/Support
++
++イベント＝client_events.type（stage-changed等）
++
++備考に「未任命時0件は正常」など運用注意を書く
++
++4.3 実装に紐付く“取得箇所”も1行で明記（統合が速くなる）
++
++どの usecase/repo がその画面にデータを渡しているか
++例：usecase.getClientsForSales() → repo.clients.listByOrg() 等
++（まだ無いなら “TODO” でよいが、後で必ず埋める）
++
++Gate
++
++社内エンジニアが「この値はDBの何？」に即答できる
++
++AIチームが「画面の項目名」と「DB列名」を対応付けできる
++
++Phase 5：CLIENT_CONTEXT_BUNDLE（AI向け “クライアント文脈の束”）を定義
++目的
++
++AIワークフローは「単一テーブル」ではなく 文脈の束が必要です。
++例：クライアント基本情報＋最新ステージ＋履歴＋担当者＋主要イベント。
++
++これを仕様として固定します。
++
++作業手順
++5.1 “Bundleの最小版” をまず決める（MVP）
++
++Client Context Bundle v1（推奨）
++
++client（clientsの1行）
++
++owners（sales/directionのmember情報：最低でもid、表示名、role）
++
++stage（current + stage-changed履歴）
++
++recent_events（最新N件）
++
++metadata（org_id、最終更新時刻）
++
++5.2 取得クエリ（SQL例＋Supabase例）を並記
++
++SQL（開発者・検証用）
++
++Supabase SDKでの取得（アプリ/AI実装用）
++
++5.3 “安定キー”を決める（統合の事故防止）
++
++client.id（UUID）を主キー
++
++eventsは created_at と id をセットで扱う
++
++stageは clients.stage を正とし、履歴は補助
++
++5.4 権限とアクセス方式を明記（重要）
++
++AIが読む権限はどうするか（推奨：専用“AI reader”ユーザー or support扱い）
++
++service_roleの扱いは慎重（強すぎるため運用注意を必ず書く）
++
++Gate
++
++AI担当が「このBundleを引けばAIが動く」と理解できる
++
++実装担当が “何をどこから” を迷わず実装できる
++
++Phase 6：アプリ側 E2E（UI操作で同じE2Eを踏める）を完成させる
++目的
++
++DBだけ正しくても、アプリがそれに追随しないと運用できません。
++UI/UXを変えずに、アプリがSSOTに対して正しい操作を行う状態を作ります。
++
++重要な分岐（最適化ポイント）
++
++ここは「エラーを起こしにくくする」観点で2案あります。
++
++案A（最短）：2発（clients update → events insert）
++
++変更量が小さい
++
++ただし中間失敗で “更新だけ成功” “ログだけ成功” が起き得る
++
++案B（推奨）：RPC 1発（atomic）
++
++変更量は増えるが、事故率が激減する（ログと実状態がズレない）
++
++“絶対にエラーが出ないプロセス”に寄せるなら、ここでRPCを前倒しが最適
++
++この計画書では **案B（RPC前倒し）**を推奨ルートとして採用します。
++理由：E2E・監査・AI統合で一番痛いのが「状態とログの不整合」だから。
++
++Phase 7：RPC（atomic化）を導入し、アプリはRPCを叩く
++目的
++
++「更新とログ追記」をDB側で1トランザクションに閉じ、事故率を構造的に下げる。
++
++作業手順（丁寧）
++7.1 RPC設計（関数一覧を固定）
++
++最低限：
++
++rpc.assign_direction_rep(client_id uuid, direction_uid uuid)
++
++Salesのみ：自orgのclientに限定
++
++実行：clients.direction_rep_id 更新 + event direction-owner-changed insert
++
++rpc.transition_client_stage(client_id uuid, next_stage public.client_stage)
++
++Directionのみ：任命済みに限定
++
++実行：clients.stage 更新 + event stage-changed insert（from/toをpayload化）
++
++7.2 セキュリティ要件（RLS整合）
++
++関数内で auth.uid() を用いて、既存RLSと整合すること
++
++security definer を使うなら、その理由とリスクを明記
++
++基本は “RLS尊重（security invoker）” 推奨
++
++7.3 失敗時の扱い（UIが壊れない）
++
++next_stage が不正なら即エラー
++
++任命されていない client なら RLSで落ちる or 明示的に拒否
++
++7.4 docs反映
++
++SSOT_EVENT_CATALOG.md に RPCが生成するイベントを明記
++
++APP_E2E_PLAYBOOK.md に “RPCを叩く前提” を明記
++
++Gate
++
++SQLでRPCを叩いて、clientsとeventsが同時に更新される
++
++中間不整合が起きない
++
++Phase 8：アプリ実装（Mode AB準拠）
++目的
++
++UI/UXを変えずに、内部の実装をSSOT準拠にする。
++
++作業手順（漏れなく）
++8.1 変更対象の棚卸し
++
++clients を読む箇所（一覧・詳細）
++
++任命操作（direction_rep_id更新）を行う箇所
++
++stage変更を行う箇所
++
++eventsを書く箇所（またはRPC呼び出しに置換）
++
++8.2 実装の鉄則（事故防止）
++
++UIから直接Supabaseを叩かない（usecase経由）
++
++stage値は直書き禁止（enum/定数参照）
++
++例外で落とさない（undefinedガード、空配列正常）
++
++8.3 App E2E Playbook を作り、手順通りに検証
++
++Salesで任命→Directionで可視→stage更新→events確認
++
++任命前0件は正常（誤バグ扱いしない）
++
++Gate
++
++Playbookを第三者が踏んでも再現する
++
++DBで clients / client_events の結果が一致する
++
++Phase 9：本番オンボーディング（invites）設計・実装（default卒業）
++目的
++
++暫定の default 依存をやめ、本番で安全にユーザー作成できる状態にする。
++
++作業手順（設計→実装→移行）
++9.1 invitesテーブル設計
++
++email / org_id / role / token / expires_at / used_at / invited_by / created_at
++
++監査（invite_events）を追加するか検討（必要なら）
++
++9.2 登録フロー
++
++invite → signup/login → token検証 → members確定 → 利用開始
++
++role/orgが無いユーザーは利用不可（SSOT Gateの完成）
++
++9.3 default撤去（段階移行）
++
++devだけ残すのか、完全撤去するのかを決定し docs化
++
++Gate
++
++default無しで運用できる
++
++role/org未確定ユーザーがアプリを使えない（安全）
++
++Phase 10：自動検証・CI・運用（壊れない仕組み）
++目的
++
++“人が毎回SQL叩かないと安心できない”状態を卒業し、再現性を担保する。
++
++作業手順
++
++検証SQLを “再実行可能セット” にする（pass条件つき）
++
++supabase migration の適用順序固定
++
++監査ログpayload規約の固定（将来AIが壊れない）
++
++Gate
++
++変更が入っても検証スクリプトで破綻を検知できる
++
++Phase 11：UI/UX改善（Mode B）
++目的
++
++SSOT準拠を保ったまま、業務フローに沿ってUIを改善する。
++
++手順
++
++改善提案書を作る（仕様として承認を取る）
++
++承認範囲だけ実装
++
++Field Map を更新（UIが変わるなら必ず更新）
++
++5. 「最適化しているか？」最終チェック（この計画が最適である理由）
++
++あなたの要件に対して、この順番が最適な理由は以下です。
++
++**AI統合のボトルネック（データの所在と名前）**を先に潰す
++→ Phase2〜5が最優先
++
++**アプリE2Eは“動く証明”**なので、その次に必ず通す
++→ Phase6〜8
++
++“エラーを起こしにくい”最適解は RPC atomic化の前倒し
++→ Phase7を先に入れる（推奨ルート）
++
++本番運用で一番危ないのは ユーザー作成（role/org未確定）
++→ Phase9で解消
++
++最後に自動化・運用・UI改善で「長く回る形」にする
++→ Phase10〜11
++
++6. ここから動き出すための「開始順（推奨）」
++
++あなたがこの計画を元に動くなら、最初はこれが最短で価値が出ます：
++
++Phase1（docs索引）
++
++Phase2（データ辞書）
++
++Phase3（イベント規約）
++
++Phase4（ダッシュボード地図）
++
++Phase5（AI bundle）
++→ ここで 社内エンジニアへの共有が可能（AI統合が走り始める）
++
++その後に
++6) Phase7（RPC）→ Phase8（アプリE2E）
++7) Phase9（invites）
++8) Phase10（自動化）
++9) Phase11（UI/UX）
+\ No newline at end of file
+diff --git a/src/docs/Plan/Plan7/plan7docs/README.md b/src/docs/Plan/Plan7/plan7docs/README.md
+new file mode 100644
+index 0000000..33bd71a
+--- /dev/null
++++ b/src/docs/Plan/Plan7/plan7docs/README.md
+@@ -0,0 +1,34 @@
++# PALSS 仕様書パック（SSOT Gate / App / AI）
++最終更新: 2025-12-31
++
++このフォルダは、PALSS SYSTEM を **Supabase を正本（SSOT）**として運用・実装するための仕様書パックです。  
++社内エンジニアが「すぐ統合」できるよう、**DB（正本）・画面（ダッシュボード）・イベント（監査ログ）・AI取得束**を揃えています。
++
++---
++
++## まず読む（10分）
++1. **SSOT Gate（DB契約）**: `ssot-gate/PHASE_A_DB_CONTRACT.md`
++2. **RLS本番寄せ**: `ssot-gate/PHASE_B_RLS_PROD.md`
++3. **Direction E2E（DB側）**: `ssot-gate/DIRECTION_E2E.md`
++4. **データ辞書（AI/統合の基礎）**: `data/CLIENT_DATA_DICTIONARY.md`
++5. **画面→DBマップ**: `data/DASHBOARD_FIELD_MAP.md`
++6. **イベント規約**: `data/SSOT_EVENT_CATALOG.md`
++7. **AI取得束（Bundle）**: `ai/CLIENT_CONTEXT_BUNDLE.md`
++8. **アプリE2E（UI手順）**: `app/APP_E2E_PLAYBOOK.md`
++
++---
++
++## 用語（最小）
++- **SSOT**: Supabase（public schema）が正本
++- **Sales**: 自orgのみ
++- **Direction**: 任命済みのみ（`clients.direction_rep_id = auth.uid()`）
++- **Support**: 全件（membersは `public.is_support()` 経由で全件参照）
++- **監査ログ**: `public.client_events`（append-only: UPDATE/DELETE禁止）
++
++---
++
++## 既知の検証データ（例）
++- org_id: `cc1dbc44-49be-4c47-99db-8c3bc77e6b7a`
++- direction_uid: `5b5513f1-14d0-43ee-b1b1-a9d3dd36b435`（direction@palss.com）
++- sales_uid: `d1c265c6-7d07-4df1-811f-5c943ceebfba`
++- client_id: `91a4fd11-909b-4370-b34e-5b59e52fc0fe`（テスト対象）
+diff --git a/src/docs/Plan/Plan7/plan7docs/ai/AI_INTEGRATION_NOTES.md b/src/docs/Plan/Plan7/plan7docs/ai/AI_INTEGRATION_NOTES.md
+new file mode 100644
+index 0000000..5aedba7
+--- /dev/null
++++ b/src/docs/Plan/Plan7/plan7docs/ai/AI_INTEGRATION_NOTES.md
+@@ -0,0 +1,12 @@
++# AI Integration Notes
++## SSOT
++AIが参照する正本は Supabase public schema。
++
++## 권限
++- 推奨：AI専用 “reader” ロール/ユーザー
++- service_role は強権限のため最小利用（監査必須）
++
++## 取得の基本
++- 主キー：clients.id（UUID）
++- 現在状態：clients.stage
++- 根拠/履歴：client_events（append-only）
+diff --git a/src/docs/Plan/Plan7/plan7docs/ai/CLIENT_CONTEXT_BUNDLE.md b/src/docs/Plan/Plan7/plan7docs/ai/CLIENT_CONTEXT_BUNDLE.md
+new file mode 100644
+index 0000000..f3e0afa
+--- /dev/null
++++ b/src/docs/Plan/Plan7/plan7docs/ai/CLIENT_CONTEXT_BUNDLE.md
+@@ -0,0 +1,51 @@
++# Client Context Bundle v1（AI向け）
++目的：AIがクライアント理解に必要な “文脈の束” をSSOTから取得する仕様。
++
++---
++
++## 1. Bundle JSON（標準形）
++```json
++{
++  "client": {},
++  "owners": {
++    "sales": {"id":"uuid","name":"string?"},
++    "direction": {"id":"uuid","name":"string?"}
++  },
++  "current_stage": "lead",
++  "events": [
++    {"id":"uuid","type":"stage-changed","actor_id":"uuid","created_at":"ts","payload":{}}
++  ],
++  "meta": {"org_id":"uuid","updated_at":"ts"}
++}
++```
++
++---
++
++## 2. SQL例（検証用）
++```sql
++-- :client_id に '91a4fd11-909b-4370-b34e-5b59e52fc0fe' などを入れる
++select jsonb_build_object(
++  'client', (select row_to_json(c) from public.clients c where c.id = :client_id::uuid),
++  'current_stage', (select stage::text from public.clients where id = :client_id::uuid),
++  'events', (
++    select coalesce(jsonb_agg(row_to_json(e) order by e.created_at desc), '[]'::jsonb)
++    from (
++      select id, type::text as type, actor_id, created_at, payload, org_id
++      from public.client_events
++      where client_id = :client_id::uuid
++      order by created_at desc
++      limit 50
++    ) e
++  ),
++  'meta', (
++    select jsonb_build_object('org_id', org_id, 'updated_at', updated_at)
++    from public.clients where id = :client_id::uuid
++  )
++) as bundle;
++```
++
++---
++
++## 3. 権限/運用注意
++- AIが読む権限は専用 “AI reader” を推奨（service_role直持ちは避ける）
++- Directionは任命済みのみ見える（RLS）ため、AI用途はSupport/AI readerの設計を別途決める
+diff --git a/src/docs/Plan/Plan7/plan7docs/app/APP_E2E_PLAYBOOK.md b/src/docs/Plan/Plan7/plan7docs/app/APP_E2E_PLAYBOOK.md
+new file mode 100644
+index 0000000..b30509a
+--- /dev/null
++++ b/src/docs/Plan/Plan7/plan7docs/app/APP_E2E_PLAYBOOK.md
+@@ -0,0 +1,66 @@
++# App E2E Playbook（UI）
++目的：DB側でPASSしたDirection E2Eを、アプリUI操作でも再現できるようにする。
++
++---
++
++## 0. 前提
++- SSOT: Supabase public schema
++- RLS:
++  - Sales: 自orgのみ
++  - Direction: 任命済みのみ（clients.direction_rep_id = auth.uid）
++  - Support: 全件（membersは public.is_support()）
++- client_events: append-only（UPDATE/DELETE禁止）
++
++---
++
++## 1. テストデータ（例）
++- org_id: cc1dbc44-49be-4c47-99db-8c3bc77e6b7a
++- direction user: direction@palss.com（uid: 5b5513f1-14d0-43ee-b1b1-a9d3dd36b435）
++- sales uid: d1c265c6-7d07-4df1-811f-5c943ceebfba
++- client: 91a4fd11-909b-4370-b34e-5b59e52fc0fe
++
++---
++
++## 2. UI手順
++
++### 2.1 Salesログイン → Direction任命
++期待：
++- clients.direction_rep_id が direction_uid になる
++- （RPC採用なら）direction-owner-changed を insert
++
++確認SQL（任意）:
++```sql
++select id, direction_rep_id
++from public.clients
++where id = '91a4fd11-909b-4370-b34e-5b59e52fc0fe'::uuid;
++```
++
++### 2.2 Directionログイン → 任命済みのみ可視
++期待：
++- 任命前は0件（正常）
++- 任命後は対象clientが見える
++
++### 2.3 Directionでステージ変更
++期待：
++- clients.stage が更新される
++- client_events に stage-changed が追記（payload from/to）
++
++確認SQL:
++```sql
++select stage::text
++from public.clients
++where id = '91a4fd11-909b-4370-b34e-5b59e52fc0fe'::uuid;
++
++select type::text as type, payload, created_at
++from public.client_events
++where client_id = '91a4fd11-909b-4370-b34e-5b59e52fc0fe'::uuid
++order by created_at desc
++limit 5;
++```
++
++---
++
++## 3. 代表的な失敗と見方
++- 0件: 任命前なら正常。任命後も0件なら direction_rep_id 未設定 or RLS不整合
++- 42P17: members policyの自己参照 → is_support()経由へ
++- set_config不発: CTE最適化 → DOブロックで検証
+diff --git a/src/docs/Plan/Plan7/plan7docs/app/MODE_AB_IMPLEMENTATION_GUIDE.md b/src/docs/Plan/Plan7/plan7docs/app/MODE_AB_IMPLEMENTATION_GUIDE.md
+new file mode 100644
+index 0000000..680da49
+--- /dev/null
++++ b/src/docs/Plan/Plan7/plan7docs/app/MODE_AB_IMPLEMENTATION_GUIDE.md
+@@ -0,0 +1,14 @@
++# Mode AB Implementation Guide
++## 原則
++- UI/UXを変えずにSSOT準拠へ寄せる（Step A）
++- 依存方向：UI → Usecase → Repository(Adapter) → Supabase
++
++## 禁止
++- UIから直接Supabaseを叩かない（usecase経由）
++- stage値の直書き禁止（enum/定数参照）
++- client_events を UPDATE/DELETE しない（append-only）
++- 任命前0件をバグ扱いしない（正常ケース）
++
++## 推奨
++- 更新＋events追記はRPC 1発（atomic）推奨
++- 欠損データでクラッシュしないガード
+diff --git a/src/docs/Plan/Plan7/plan7docs/data/CLIENT_DATA_DICTIONARY.md b/src/docs/Plan/Plan7/plan7docs/data/CLIENT_DATA_DICTIONARY.md
+new file mode 100644
+index 0000000..8322afb
+--- /dev/null
++++ b/src/docs/Plan/Plan7/plan7docs/data/CLIENT_DATA_DICTIONARY.md
+@@ -0,0 +1,113 @@
++# Client Data Dictionary（SSOT）
++最終更新: 2025-12-31
++
++目的：AI/アプリ/社内統合で「どのテーブルのどの列が何か」を迷わない状態にする。
++
++---
++
++## 0. 対象
++- public.orgs
++- public.members
++- public.clients
++- public.client_events
++
++---
++
++## 1. public.orgs
++### Columns（SQLで抽出して貼る）
++```sql
++select ordinal_position, column_name, data_type, udt_schema, udt_name, is_nullable, column_default
++from information_schema.columns
++where table_schema='public' and table_name='orgs'
++order by ordinal_position;
++```
++
++### Meaning（埋める）
++- id: uuid - 組織主キー
++- name: text - 組織名
++- created_at: timestamptz - 作成日時
++
++---
++
++## 2. public.members
++### Columns
++```sql
++select ordinal_position, column_name, data_type, udt_schema, udt_name, is_nullable, column_default
++from information_schema.columns
++where table_schema='public' and table_name='members'
++order by ordinal_position;
++```
++
++### member_role enum
++```sql
++select unnest(enum_range(null::public.member_role))::text as member_role;
++```
++
++### Meaning（埋める）
++- id: uuid - auth.users.id と一致
++- org_id: uuid - 所属org
++- role: member_role - sales/direction/support
++
++### Access（要点）
++- direction: 自分の行のみ
++- support: public.is_support() が true のとき全件
++
++---
++
++## 3. public.clients（クライアント）
++### Columns
++```sql
++select ordinal_position, column_name, data_type, udt_schema, udt_name, is_nullable, column_default
++from information_schema.columns
++where table_schema='public' and table_name='clients'
++order by ordinal_position;
++```
++
++### client_stage enum
++```sql
++select unnest(enum_range(null::public.client_stage))::text as client_stage;
++```
++
++### Key fields（必須）
++- id: uuid - クライアント主キー
++- name: text - 表示名
++- org_id: uuid - 所属org
++- stage: client_stage - 現在状態
++- sales_rep_id: uuid - Sales担当（auth.uid）
++- direction_rep_id: uuid|null - Direction担当（任命済みでセット）
++
++### 更新責任
++- direction_rep_id: Salesが任命
++- stage: Direction（任命済み）/Support
++
++### 監査
++- stageが変わると client_events.type='stage-changed' を追記（append-only）
++
++---
++
++## 4. public.client_events（監査ログ / append-only）
++### Columns
++```sql
++select ordinal_position, column_name, data_type, udt_schema, udt_name, is_nullable, column_default
++from information_schema.columns
++where table_schema='public' and table_name='client_events'
++order by ordinal_position;
++```
++
++### client_event_type enum
++```sql
++select unnest(enum_range(null::public.client_event_type))::text as client_event_type;
++```
++
++### Invariants（絶対条件）
++- append-only：UPDATE/DELETE禁止
++- actor_id / created_at / payload は必須
++- type（enum）を正として利用（event_typeはレガシー扱い）
++
++---
++
++## 付録：既知の例（テストデータ）
++- org_id: cc1dbc44-49be-4c47-99db-8c3bc77e6b7a
++- direction_uid: 5b5513f1-14d0-43ee-b1b1-a9d3dd36b435
++- sales_uid: d1c265c6-7d07-4df1-811f-5c943ceebfba
++- client_id: 91a4fd11-909b-4370-b34e-5b59e52fc0fe
+diff --git a/src/docs/Plan/Plan7/plan7docs/data/DASHBOARD_FIELD_MAP.md b/src/docs/Plan/Plan7/plan7docs/data/DASHBOARD_FIELD_MAP.md
+new file mode 100644
+index 0000000..313d6ca
+--- /dev/null
++++ b/src/docs/Plan/Plan7/plan7docs/data/DASHBOARD_FIELD_MAP.md
+@@ -0,0 +1,74 @@
++# Dashboard Field Map（UI ⇄ Internal ⇄ SSOT）
++目的：社内エンジニアが「どのダッシュボードのどこに、どのデータが、何という名前であるか」を即共有できる状態にする。
++
++> このファイルは **コード検索の結果**を埋めていく前提のテンプレです。
++
++---
++
++## 0. ルール
++- UIラベルとDB列名を混ぜない。必ずマッピング表で対応付ける
++- 画面ごとに Route / File path / Component を書く
++- 更新者（Sales/Direction/Support）と、監査イベント（client_events.type）を必ず書く
++
++---
++
++## 1. Screen Inventory（棚卸し）
++| Role | Screen name | Route | File path | Main component | Notes |
++|---|---|---|---|---|---|
++| Sales | Clients List | /sales/clients | TODO | TODO | 自org一覧 |
++| Sales | Client Detail | /sales/clients/:id | TODO | TODO | 任命操作 |
++| Direction | Assigned Clients | /direction/clients | TODO | TODO | 任命済みのみ |
++| Direction | Client Detail | /direction/clients/:id | TODO | TODO | stage変更 |
++| Support | All Clients | /support/clients | TODO | TODO | 全件 |
++
++---
++
++## 2. Field Map（画面ごと）
++### 2.1 Sales / Clients List
++Route: `/sales/clients`  
++File: `TODO`  
++Component: `TODO`
++
++| UI area | UI label | Internal name | Type | SSOT source | Type/enum | Who updates | Event | Notes |
++|---|---|---|---|---|---|---|---|---|
++| Row | クライアント名 | client.name | Display | clients.name | text | - | - | |
++| Row | ステージ | client.stage | Display | clients.stage | client_stage | Direction/Support | stage-changed | |
++| Row | Direction担当 | client.directionRepId | Display | clients.direction_rep_id | uuid | Sales | direction-owner-changed | nullなら未任命 |
++
++### 2.2 Sales / Client Detail（任命）
++Route: `/sales/clients/:id`  
++File: `TODO`  
++Component: `TODO`
++
++| UI area | UI label | Internal name | Type | SSOT source | Type/enum | Who updates | Event | Notes |
++|---|---|---|---|---|---|---|---|---|
++| Assign | Direction任命 | directionRepId | Input | clients.direction_rep_id | uuid | Sales | direction-owner-changed | |
++
++### 2.3 Direction / Assigned Clients
++Route: `/direction/clients`  
++File: `TODO`  
++Component: `TODO`
++
++| UI area | UI label | Internal name | Type | SSOT source | Type/enum | Who updates | Event | Notes |
++|---|---|---|---|---|---|---|---|---|
++| List | クライアント名 | client.name | Display | clients.name | text | - | - | |
++| List | ステージ | client.stage | Display | clients.stage | client_stage | Direction | stage-changed | 任命済みのみ |
++
++### 2.4 Direction / Client Detail（stage変更）
++Route: `/direction/clients/:id`  
++File: `TODO`  
++Component: `TODO`
++
++| UI area | UI label | Internal name | Type | SSOT source | Type/enum | Who updates | Event | Notes |
++|---|---|---|---|---|---|---|---|---|
++| Stage | ステージ変更 | stage | Input | clients.stage | client_stage | Direction | stage-changed | 更新時は必ずevents追記 |
++
++---
++
++## 3. コード検索の観点（rg例）
++```bash
++rg -n "direction_rep_id|directionRepId|assignDirection" .
++rg -n "\bstage\b|client_stage|ai-url-issued|lead" .
++rg -n "client_events|stage-changed|direction-owner-changed" .
++rg -n "ステージ|担当|任命|クライアント|一覧|詳細" .
++```
+diff --git a/src/docs/Plan/Plan7/plan7docs/data/SSOT_EVENT_CATALOG.md b/src/docs/Plan/Plan7/plan7docs/data/SSOT_EVENT_CATALOG.md
+new file mode 100644
+index 0000000..9c4204f
+--- /dev/null
++++ b/src/docs/Plan/Plan7/plan7docs/data/SSOT_EVENT_CATALOG.md
+@@ -0,0 +1,45 @@
++# SSOT Event Catalog（public.client_events）
++目的：監査ログ（append-only）をAI/統合が解釈できる仕様にする。
++
++---
++
++## 1. 正の列
++- **type（enum: public.client_event_type）**を正として扱う
++- event_type（text）はレガシー（新実装では使わない）
++
++---
++
++## 2. 共通項目
++- client_id: 対象クライアント（clients.id）
++- actor_id: 操作主体（auth.uid）
++- created_at: 発生時刻（DB default now()）
++- payload: 詳細（最低限キーを規約化）
++
++---
++
++## 3. イベント定義（最低限のpayload規約）
++
++### stage-changed
++- payload 必須キー
++  - from_stage
++  - to_stage
++
++### direction-owner-changed（任命）
++- payload 推奨キー
++  - from_direction_rep_id（null可）
++  - to_direction_rep_id
++
++### client-created
++- payload 推奨キー
++  - initial_stage
++
++（必要に応じて追加）
++- sales-owner-changed
++- support-owner-changed
++- ai-url-issued / hearing-completed / proposal-ready（業務定義と整合）
++
++---
++
++## 4. Append-only
++- client_events は UPDATE/DELETE をトリガーで禁止
++- アプリは INSERT のみ行う
+diff --git a/src/docs/Plan/Plan7/plan7docs/ssot-gate/DIRECTION_E2E.md b/src/docs/Plan/Plan7/plan7docs/ssot-gate/DIRECTION_E2E.md
+new file mode 100644
+index 0000000..57ad9dd
+--- /dev/null
++++ b/src/docs/Plan/Plan7/plan7docs/ssot-gate/DIRECTION_E2E.md
+@@ -0,0 +1,136 @@
++# Direction E2E（DB側）— 任命→可視→更新→監査（append-only）
++最終更新: 2025-12-31
++
++## 目的
++Directionロールが「任命済みクライアントのみ」見え、ステージ変更でき、変更が **append-only監査ログ**として残ることを証明する。
++
++## テストデータ（例）
++- org_id: `cc1dbc44-49be-4c47-99db-8c3bc77e6b7a`
++- direction_uid: `5b5513f1-14d0-43ee-b1b1-a9d3dd36b435`
++- sales_uid: `d1c265c6-7d07-4df1-811f-5c943ceebfba`
++- client_id: `91a4fd11-909b-4370-b34e-5b59e52fc0fe`
++
++---
++
++## 1) 任命前：Direction から対象 client が見えない
++```sql
++begin;
++set local role authenticated;
++
++do $$
++begin
++  perform set_config('request.jwt.claim.sub',  '5b5513f1-14d0-43ee-b1b1-a9d3dd36b435', true);
++  perform set_config('request.jwt.claim.role', 'authenticated', true);
++  perform set_config('request.jwt.claims', '{"sub":"5b5513f1-14d0-43ee-b1b1-a9d3dd36b435","role":"authenticated"}', true);
++end $$;
++
++select id, name, stage::text as stage, direction_rep_id
++from public.clients
++where id = '91a4fd11-909b-4370-b34e-5b59e52fc0fe'::uuid;
++
++rollback;
++```
++
++期待：0行（任命前は見えないのが正常）
++
++---
++
++## 2) Sales が任命（direction_rep_id をセット）
++```sql
++begin;
++set local role authenticated;
++
++do $$
++begin
++  perform set_config('request.jwt.claim.sub',  'd1c265c6-7d07-4df1-811f-5c943ceebfba', true);
++  perform set_config('request.jwt.claim.role', 'authenticated', true);
++  perform set_config('request.jwt.claims', '{"sub":"d1c265c6-7d07-4df1-811f-5c943ceebfba","role":"authenticated"}', true);
++end $$;
++
++update public.clients
++set direction_rep_id = '5b5513f1-14d0-43ee-b1b1-a9d3dd36b435'::uuid
++where id = '91a4fd11-909b-4370-b34e-5b59e52fc0fe'::uuid
++returning id, name, stage::text as stage, direction_rep_id;
++
++commit;
++```
++
++期待：1行返る（direction_rep_idが入る）
++
++---
++
++## 3) 任命後：Direction から見える（RLS証明）
++```sql
++begin;
++set local role authenticated;
++
++do $$
++begin
++  perform set_config('request.jwt.claim.sub',  '5b5513f1-14d0-43ee-b1b1-a9d3dd36b435', true);
++  perform set_config('request.jwt.claim.role', 'authenticated', true);
++  perform set_config('request.jwt.claims', '{"sub":"5b5513f1-14d0-43ee-b1b1-a9d3dd36b435","role":"authenticated"}', true);
++end $$;
++
++select id, name, stage::text as stage, direction_rep_id
++from public.clients
++where id = '91a4fd11-909b-4370-b34e-5b59e52fc0fe'::uuid;
++
++rollback;
++```
++
++期待：1行返る
++
++---
++
++## 4) Direction が stage を更新し、client_events に stage-changed を追記
++```sql
++begin;
++set local role authenticated;
++
++do $$
++begin
++  perform set_config('request.jwt.claim.sub',  '5b5513f1-14d0-43ee-b1b1-a9d3dd36b435', true);
++  perform set_config('request.jwt.claim.role', 'authenticated', true);
++  perform set_config('request.jwt.claims', '{"sub":"5b5513f1-14d0-43ee-b1b1-a9d3dd36b435","role":"authenticated"}', true);
++end $$;
++
++-- clients.stage update
++update public.clients
++set stage = 'ai-url-issued'::public.client_stage
++where id = '91a4fd11-909b-4370-b34e-5b59e52fc0fe'::uuid
++returning id, stage::text as stage, updated_at;
++
++-- audit event insert
++insert into public.client_events (client_id, type, actor_id, payload, org_id)
++values (
++  '91a4fd11-909b-4370-b34e-5b59e52fc0fe'::uuid,
++  'stage-changed'::public.client_event_type,
++  auth.uid(),
++  jsonb_build_object('from_stage','lead','to_stage','ai-url-issued'),
++  'cc1dbc44-49be-4c47-99db-8c3bc77e6b7a'::uuid
++)
++returning id, type::text as type, actor_id, created_at, payload;
++
++commit;
++```
++
++---
++
++## 5) append-only 証明（UPDATE/DELETE が拒否される）
++```sql
++-- UPDATE should fail
++update public.client_events
++set payload = payload || jsonb_build_object('tamper_test', true)
++where id = '1996b765-c16b-40d0-87b7-114abaa0eb16'::uuid;
++
++-- DELETE should fail
++delete from public.client_events
++where id = '1996b765-c16b-40d0-87b7-114abaa0eb16'::uuid;
++```
++
++期待：いずれも `P0001: client_events is append-only`
++
++---
++
++## 検証ログ（実行済み：例）
++- `client_events` UPDATE/DELETE は `P0001` で拒否（append-only確定）
+diff --git a/src/docs/Plan/Plan7/plan7docs/ssot-gate/PHASE_A_DB_CONTRACT.md b/src/docs/Plan/Plan7/plan7docs/ssot-gate/PHASE_A_DB_CONTRACT.md
+new file mode 100644
+index 0000000..698bcff
+--- /dev/null
++++ b/src/docs/Plan/Plan7/plan7docs/ssot-gate/PHASE_A_DB_CONTRACT.md
+@@ -0,0 +1,11 @@
++# PHASE A — DB Contract（スキーマ契約）
++> このファイルは Phase A のスキーマ契約（必須列・NULL制約・デフォルト・整合性）をまとめます。
++
++## 状態
++- 本パックでは「Phase A は Go 判定済み」の前提で扱います。
++- 既存の内容がある場合は、このファイルに貼り替えてください。
++
++## 最低限、ここに含めるべき項目
++- public.members: id, org_id, role の意味と必須性
++- public.clients: org_id, sales_rep_id, stage, direction_rep_id の意味と必須性
++- public.client_events: append-only、必須列、payload規約
+diff --git a/src/docs/Plan/Plan7/plan7docs/ssot-gate/PHASE_B_RLS_PROD.md b/src/docs/Plan/Plan7/plan7docs/ssot-gate/PHASE_B_RLS_PROD.md
+new file mode 100644
+index 0000000..88252c6
+--- /dev/null
++++ b/src/docs/Plan/Plan7/plan7docs/ssot-gate/PHASE_B_RLS_PROD.md
+@@ -0,0 +1,106 @@
++# PHASE B — RLS 本番寄せ（Production-like）
++最終更新: 2025-12-31
++
++## 要件（RLS）
++- Sales: 自orgのみ
++- Direction: 任命済みのみ（`clients.direction_rep_id = auth.uid()`）
++- Support: 全件
++- client_events: INSERTのみ（append-only）
++
++---
++
++## members: 42P17（無限再帰）対策の確定実装
++### 背景
++`members_select_support_all` の policy qual が `members` を参照すると、RLS評価が自己再帰して **42P17** になります。
++
++### 対策（確定）
++policyから `members` 直接参照を排除し、**SECURITY DEFINER関数** `public.is_support()` 経由にします。
++
++```sql
++create or replace function public.is_support()
++returns boolean
++language sql
++security definer
++set search_path = public, pg_temp
++as $$
++  select exists (
++    select 1
++    from public.members
++    where id = auth.uid()
++      and role = 'support'::public.member_role
++  );
++$$;
++
++revoke all on function public.is_support() from public;
++grant execute on function public.is_support() to authenticated;
++
++drop policy if exists members_select_support_all on public.members;
++
++create policy members_select_support_all
++on public.members
++for select
++to authenticated
++using (public.is_support());
++```
++
++---
++
++## 検証SQL（再帰回避 + 可視性）
++> set_config は最適化で消える場合があるため、検証は DO ブロックで実行する。
++
++```sql
++-- members policies
++select policyname, cmd, qual
++from pg_policies
++where schemaname='public' and tablename='members'
++order by policyname;
++
++-- Step10: ROLLBACK 検証（support）
++begin;
++
++update public.members
++set role = 'support'::public.member_role
++where id = 'd1c265c6-7d07-4df1-811f-5c943ceebfba'::uuid;
++
++set local role authenticated;
++
++do $$
++begin
++  perform set_config('request.jwt.claim.sub',  'd1c265c6-7d07-4df1-811f-5c943ceebfba', true);
++  perform set_config('request.jwt.claim.role', 'authenticated', true);
++  perform set_config('request.jwt.claims', '{"sub":"d1c265c6-7d07-4df1-811f-5c943ceebfba","role":"authenticated"}', true);
++end $$;
++
++select jsonb_build_object(
++  'auth_uid', auth.uid(),
++  'is_support()', public.is_support(),
++  'members_visible_count', (select count(*) from public.members)
++) as result;
++
++rollback;
++
++-- Step11: direction 自分のみ
++begin;
++set local role authenticated;
++
++do $$
++begin
++  perform set_config('request.jwt.claim.sub',  '5b5513f1-14d0-43ee-b1b1-a9d3dd36b435', true);
++  perform set_config('request.jwt.claim.role', 'authenticated', true);
++  perform set_config('request.jwt.claims', '{"sub":"5b5513f1-14d0-43ee-b1b1-a9d3dd36b435","role":"authenticated"}', true);
++end $$;
++
++select jsonb_build_object(
++  'auth_uid', auth.uid(),
++  'is_support()', public.is_support(),
++  'members_visible_count', (select count(*) from public.members)
++) as result;
++
++rollback;
++```
++
++---
++
++## 検証ログ（実行済み）
++- Step10（ROLLBACK, support）: `is_support() = true` / `members_visible_count = 6`
++- Step11（direction）: `is_support() = false` / `members_visible_count = 1`
+diff --git a/src/docs/Plan/Plan7/plan7docs/ssot-gate/TROUBLESHOOTING.md b/src/docs/Plan/Plan7/plan7docs/ssot-gate/TROUBLESHOOTING.md
+new file mode 100644
+index 0000000..cf9ae4b
+--- /dev/null
++++ b/src/docs/Plan/Plan7/plan7docs/ssot-gate/TROUBLESHOOTING.md
+@@ -0,0 +1,13 @@
++# Troubleshooting（代表的な詰まりポイント）
++## 42P17 infinite recursion (members policy)
++- 症状: `infinite recursion detected in policy for relation "members"`
++- 原因: policy qual 内で members を参照
++- 対策: SECURITY DEFINER 関数（例: public.is_support()）に隔離して policy から直接参照しない
++
++## set_config が効かない（SQL検証の罠）
++- 症状: UPDATEが0行なのにエラーが出ない、RLS結果が想定と違う
++- 原因: CTE内 set_config が最適化で消える
++- 対策: DO $$ begin perform set_config(...); end $$; で強制実行する
++
++## stage更新したのに見え方が変（同一SQL内参照の罠）
++- 対策: UPDATE ... RETURNING か、別SQL SELECTで確定する
+diff --git a/src/docs/Plan/Plan7/plan7docs/ssot-gate/VERIFICATION_BASELINE.md b/src/docs/Plan/Plan7/plan7docs/ssot-gate/VERIFICATION_BASELINE.md
+new file mode 100644
+index 0000000..9e6cb4e
+--- /dev/null
++++ b/src/docs/Plan/Plan7/plan7docs/ssot-gate/VERIFICATION_BASELINE.md
+@@ -0,0 +1,43 @@
++# Verification Baseline（policy/function/enum スナップショット）
++最終更新: 2025-12-31
++
++## 既知の検証データ（例）
++- org_id: `cc1dbc44-49be-4c47-99db-8c3bc77e6b7a`
++- direction_uid: `5b5513f1-14d0-43ee-b1b1-a9d3dd36b435`
++- sales_uid: `d1c265c6-7d07-4df1-811f-5c943ceebfba`
++- client_id: `91a4fd11-909b-4370-b34e-5b59e52fc0fe`
++
++---
++
++## Policies
++```sql
++select schemaname, tablename, policyname, cmd, qual, with_check
++from pg_policies
++where schemaname='public'
++  and tablename in ('members','clients','client_events')
++order by tablename, cmd, policyname;
++```
++
++## Functions
++```sql
++select n.nspname as schema, p.proname, pg_get_functiondef(p.oid) as def
++from pg_proc p
++join pg_namespace n on n.oid=p.pronamespace
++where n.nspname='public'
++  and p.proname in ('set_updated_at','block_client_events_mutation','is_support')
++order by p.proname;
++```
++
++## Enums
++```sql
++select unnest(enum_range(null::public.member_role))::text as member_role;
++select unnest(enum_range(null::public.client_stage))::text as client_stage;
++select unnest(enum_range(null::public.client_event_type))::text as client_event_type;
++```
++
++---
++
++## 検証ログ（実行済み）
++- Step10（ROLLBACK, support）: is_support()=true / members_visible_count=6
++- Step11（direction）: is_support()=false / members_visible_count=1
++- client_events append-only: UPDATE/DELETE が P0001 で拒否
+diff --git a/src/docs/Plan/Plan7/task7.md b/src/docs/Plan/Plan7/task7.md
+new file mode 100644
+index 0000000..dbeaa51
+--- /dev/null
++++ b/src/docs/Plan/Plan7/task7.md
+@@ -0,0 +1,138 @@
++実行プラン（Phaseごとに丁寧・漏れなし・Gate付き）
++Phase 0：Baseline 固定（いまの“正”を凍結）
++目的
++
++「今のDBは正しい」という基準点を docs に固定して、以後の変更が 比較・復旧できる状態にする。
++
++実行タスク
++
++DBメタ（policy/function/enum）をダンプして docs 化
++
++重要な検証ログ（Step10/11、append-only）を docs に反映
++
++Gate（完了条件）
++
++Baseline doc に policy/function/enum の現状と 検証ログが残っている
++
++誰が見ても「今のDBはこの状態」と説明できる
++
++Phase 1：Docs 入口（索引）を完成
++目的
++
++社内共有で迷子をなくす。入口（README）から全ドキュメントへ辿れる。
++
++実行タスク
++
++src/docs/README.md を作成（読む順番＋目的別リンク）
++
++PHASE_B_RLS_PROD.md と DIRECTION_E2E.md の体裁を整える
++
++検証SQL と 検証ログ は必ず分離（SQLコードブロック内にログを書かない）
++
++Gate
++
++READMEから3クリック以内で目的の仕様に到達できる
++
++Phase 2：CLIENT_DATA_DICTIONARY（DBデータ辞書）作成
++目的
++
++AI/社内エンジニアが「どのテーブルのどの列が何か」を迷わない状態を作る。
++
++実行タスク
++
++clients / client_events / members / orgs の列一覧（型/NULL/default）を抽出
++
++各列に 意味・更新者・イベント を付与
++
++enum の全値と意味（業務フロー上の定義）を明記
++
++Gate
++
++AI担当が「何を引けばいいか」をこのファイルだけで決められる
++
++Phase 3：SSOT_EVENT_CATALOG（イベント規約）作成
++目的
++
++client_events が「溜まるだけ」ではなく、AIが解釈可能な形になる。
++
++実行タスク
++
++client_events.type（enum）を正とし、event_type（text）はレガシー扱いを明記
++
++typeごとに payload 推奨キー（最低限）を固定
++
++actor_id の意味・監査の読み方を明記
++
++Gate
++
++stage-changed を見れば “from→to” が機械的に取れる
++
++Phase 4：DASHBOARD_FIELD_MAP（画面→内部名→DB列）作成
++目的（あなたの要望ど真ん中）
++
++「クライアントに紐づくデータが どのダッシュボードのどこにあり、何という名前か」を明確化し、共有後すぐ統合できる状態にする。
++
++実行タスク
++
++画面棚卸し（Route/ファイル/コンポーネント）
++
++画面ごとに「UIラベル→内部名→SSOT参照」をマッピング
++
++更新者・イベント・注意（任命前0件は正常など）まで書く
++
++Gate
++
++社内エンジニアが「この画面のこの値はDBの何列？」を即答できる
++
++Phase 5：CLIENT_CONTEXT_BUNDLE（AIが引くべき“文脈の束”）作成
++目的
++
++AIが必要とする “クライアント文脈” は単一テーブルでなく束。
++これを仕様として固定し、統合を最短化する。
++
++実行タスク
++
++Bundle v1 の構造定義（JSON）
++
++取得SQL例＋Supabase取得例（疑似コード）
++
++権限（誰が読めるか）と運用注意（service_role注意など）を明記
++
++Gate
++
++AI担当が「このBundleを取ればワークフローを作れる」と判断できる
++
++Phase 6：RPC atomic化（推奨）→ アプリE2E（UI/UX不変）完了
++
++“絶対に事故らない”に寄せるには、更新＋イベント追記を1発にするのが最適。
++先にRPCを作ると、アプリ実装がシンプルになり、ログ不整合の事故率が激減します。
++
++実行タスク（推奨）
++
++rpc.transition_client_stage(client_id, next_stage)
++
++UPDATE clients + INSERT client_events(stage-changed) を同一Txで
++
++rpc.assign_direction_rep(client_id, direction_uid)
++
++任命 + direction-owner-changed を同一Txで
++
++アプリは RPC を呼ぶ（Mode AB準拠）
++
++Gate
++
++UI操作E2Eで「任命→可視→更新→events」が再現できる
++
++Phase 7：本番オンボーディング（invitesでdefault卒業）
++目的
++
++本番で “勝手にsalesになるdefault” を廃止し、安全に role/org を確定してから利用開始する。
++
++Gate
++
++default無しでユーザー作成・招待が成立し、role/org未確定は利用不可
++
++Phase 8：自動検証・運用・UI/UX改善（Mode B）
++目的
++
++壊れない運用（検証自動化）＋承認済みUI改善＋監査運用を整える。
+\ No newline at end of file
+diff --git a/src/docs/README.md b/src/docs/README.md
+index e7b6dde..1d31bd9 100644
+--- a/src/docs/README.md
++++ b/src/docs/README.md
+@@ -21,6 +21,32 @@
+ | **[AUDIT_PLAYBOOK.md](AUDIT_PLAYBOOK.md)** | 監査コマンド・合否基準の正本 | Phase完了時の検証・リリース前監査時 | 低（監査項目追加時） |
+ | **[MODE_AB_PLAYBOOK.md](MODE_AB_PLAYBOOK.md)** | Mode AB運用プロトコル（Step A→B提案→停止） | Mode AB実行時の手順確認 | 低（運用プロトコル変更時） |
+ 
++---
++
++## 🧱 SSOTゲート仕様書パック（Phase0→5優先）
++**目的**: SSOT（Supabase public）を正本として、DB/画面/イベント/AI取得束を「すぐ統合」できる状態にする。
++
++### 読む順番（最短）
++1. `src/docs/ssot-gate/VERIFICATION_BASELINE.md`（Baseline固定）
++2. `src/docs/ssot-gate/PHASE_A_DB_CONTRACT.md`（DB契約）
++3. `src/docs/ssot-gate/PHASE_B_RLS_PROD.md`（RLS本番寄せ）
++4. `src/docs/ssot-gate/DIRECTION_E2E.md`（DB側E2E）
++5. `src/docs/data/CLIENT_DATA_DICTIONARY.md`（データ辞書）
++6. `src/docs/data/SSOT_EVENT_CATALOG.md`（イベント規約）
++7. `src/docs/data/DASHBOARD_FIELD_MAP.md`（画面→内部名→DB列）
++8. `src/docs/ai/CLIENT_CONTEXT_BUNDLE.md`（AI取得束）
++9. `src/docs/ai/AI_INTEGRATION_NOTES.md`（AI運用ノート）
++
++### Gate（完了条件）
++- Baselineが残っており、差分説明ができる
++- 画面マップとデータ辞書だけで統合が開始できる
++- client_events が append-only で解釈可能（payload規約がある）
++
++### docs運用ルール（必須）
++- **SQL（コードブロック）と検証ログは分離**する
++- 検証は原則 **BEGIN→ROLLBACK**
++- set_config は **DOブロック**で実行する
++
+ ### 📊 補完ドキュメント（履歴・レポート系）
+ 
+ | ドキュメント | 役割 | 用途 |
+diff --git a/src/docs/ai/CLIENT_CONTEXT_BUNDLE.md b/src/docs/ai/CLIENT_CONTEXT_BUNDLE.md
+index 570a030..be635ca 100644
+--- a/src/docs/ai/CLIENT_CONTEXT_BUNDLE.md
++++ b/src/docs/ai/CLIENT_CONTEXT_BUNDLE.md
+@@ -52,6 +52,7 @@ select jsonb_build_object(
+   )
+ ) as bundle;
+ ```
++SQL例は未実行（TODO: paste logs）
+ 
+ ---
+ 
+diff --git a/src/docs/data/CLIENT_DATA_DICTIONARY.md b/src/docs/data/CLIENT_DATA_DICTIONARY.md
+index 8524991..8e47f74 100644
+--- a/src/docs/data/CLIENT_DATA_DICTIONARY.md
++++ b/src/docs/data/CLIENT_DATA_DICTIONARY.md
+@@ -22,7 +22,9 @@ where table_schema='public' and table_name='orgs'
+ order by ordinal_position;
+ ```
+ 
+-### Meaning / Ownership / AI用途
++### TODO: paste output
++
++### Meaning / Ownership / AI用途（ASSUMPTION）
+ | Column | Meaning | Updated by | Event | AI用途 |
+ |---|---|---|---|---|
+ | id | 組織主キー | System | - | 必須 |
+@@ -41,12 +43,16 @@ where table_schema='public' and table_name='members'
+ order by ordinal_position;
+ ```
+ 
++### TODO: paste output
++
+ ### member_role enum
+ ```sql
+ select unnest(enum_range(null::public.member_role))::text as member_role;
+ ```
+ 
+-### Meaning / Ownership / AI用途
++### TODO: paste output (member_role)
++
++### Meaning / Ownership / AI用途（ASSUMPTION）
+ | Column | Meaning | Updated by | Event | AI用途 |
+ |---|---|---|---|---|
+ | id | auth.users.id と一致 | System | - | 必須 |
+@@ -70,12 +76,16 @@ where table_schema='public' and table_name='clients'
+ order by ordinal_position;
+ ```
+ 
++### TODO: paste output
++
+ ### client_stage enum
+ ```sql
+ select unnest(enum_range(null::public.client_stage))::text as client_stage;
+ ```
+ 
+-### Key fields（必須）
++### TODO: paste output (client_stage)
++
++### Key fields（必須 / ASSUMPTION）
+ | Column | Meaning | Updated by | Event | AI用途 |
+ |---|---|---|---|---|
+ | id | クライアント主キー | System | - | 必須 |
+@@ -88,9 +98,9 @@ select unnest(enum_range(null::public.client_stage))::text as client_stage;
+ | created_at | 作成日時 | System | - | 任意 |
+ | updated_at | 更新日時 | System | - | 任意 |
+ 
+-### Optional fields（存在する場合）
++### Optional fields（ASSUMPTION: 要存在確認）
+ - contact_email / contact_phone / contact_person / company_url / company_location / employee_count  
+-  → 画面項目に紐付く場合は `DASHBOARD_FIELD_MAP.md` に反映
++  → 画面項目に紐付く場合は `src/docs/data/DASHBOARD_FIELD_MAP.md` に反映
+ 
+ ### 更新責任
+ - direction_rep_id: Salesが任命
+@@ -110,17 +120,21 @@ where table_schema='public' and table_name='client_events'
+ order by ordinal_position;
+ ```
+ 
++### TODO: paste output
++
+ ### client_event_type enum
+ ```sql
+ select unnest(enum_range(null::public.client_event_type))::text as client_event_type;
+ ```
+ 
++### TODO: paste output (client_event_type)
++
+ ### Invariants（絶対条件）
+ - append-only：UPDATE/DELETE禁止
+ - actor_id / created_at / payload は必須
+ - type（enum）を正として利用（event_typeはレガシー扱い）
+ 
+-### Meaning / Ownership / AI用途
++### Meaning / Ownership / AI用途（ASSUMPTION）
+ | Column | Meaning | Updated by | Event | AI用途 |
+ |---|---|---|---|---|
+ | id | 監査ログ主キー | System | - | 必須 |
+@@ -134,25 +148,12 @@ select unnest(enum_range(null::public.client_event_type))::text as client_event_
+ 
+ ---
+ 
+-## 5. enum値（SSOT定義）
+-### member_role
+-- sales / direction / editor / creator / support / client
++## 5. enum値（実測貼付欄）
++- member_role: TODO: paste enum_range output
++- client_stage: TODO: paste enum_range output
++- client_event_type: TODO: paste enum_range output
+ 
+-### client_stage
+-- lead
+-- first-appointment-scheduled
+-- ai-url-issued
+-- hearing-completed
+-- proposal-preparing
+-- proposal-meeting-scheduled
+-- proposed
+-- contracted
+-- active
+-- paused
+-- lost
+-- terminated
+-
+-### client_event_type
++### [CONFIRMED] client_event_type（SSOT定数由来・DB実測は要確認）
+ - client-created
+ - stage-changed
+ - sales-owner-changed
+diff --git a/src/docs/data/DASHBOARD_FIELD_MAP.md b/src/docs/data/DASHBOARD_FIELD_MAP.md
+index d2ecd4d..3948a8e 100644
+--- a/src/docs/data/DASHBOARD_FIELD_MAP.md
++++ b/src/docs/data/DASHBOARD_FIELD_MAP.md
+@@ -38,10 +38,10 @@ Component: `MyClients`
+ |---|---|---|---|---|---|---|---|---|
+ | Card | クライアント名 | client.name | Display | clients.name | text | - | - | |
+ | Card | 業種 | client.industry | Display | clients.industry | text | Sales/Support | - | |
+-| Card | 担当ステータス | client.status | Display | (UI-only) | client_health_status | - | - | tasks/KPI由来 |
+-| Card | 契約開始 | client.contractStart | Display | (contracts) | date | - | - | SSOT外 |
+-| Card | フォロワー/エンゲージ | client.followers / client.engagement | Display | (analytics) | number | - | - | SSOT外 |
+-| Card | Direction担当 | client.directionRepId | Display | clients.direction_rep_id | uuid | Sales | direction-owner-changed | nullなら未任命 |
++| Card | 担当ステータス | client.status | Display | (UI-only) | client_health_status | - | - | source: `src/utils/clientData.ts`（tasks/KPI由来） |
++| Card | 契約開始 | client.contractStart | Display | (contracts) | date | - | - | source: `src/utils/contractData.ts` |
++| Card | フォロワー/エンゲージ | client.followers / client.engagement | Display | (analytics) | number | - | - | source: `src/utils/clientData.ts`（localStorage） |
++| Card | Direction担当 | client.directionRepId | Display | clients.direction_rep_id | uuid | Sales | direction-owner-changed | [ASSUMPTION] DB列未実測 / nullなら未任命 |
+ 
+ ### 2.2 Clients（All/Team）
+ View key: `clients-all`  
+@@ -51,11 +51,11 @@ Component: `Clients`
+ | UI area | UI label | Internal name | Type | SSOT source | Type/enum | Who updates | Event | Notes |
+ |---|---|---|---|---|---|---|---|---|
+ | List | クライアント名 | client.name | Display | clients.name | text | - | - | |
+-| List | 契約ステータス | client.contractStatus | Display | clients.stage | client_stage | Direction/Support | stage-changed | UIはDisplayStatusに変換 |
+-| List | 業種 | client.industry | Display | clients.industry | text | Sales/Support | - | |
+-| List | 担当者 | client.contactPerson | Display | clients.contact_person | text | Sales/Support | - | 列が無ければUI-only |
+-| List | メール | client.contactEmail | Display | clients.contact_email | text | Sales/Support | - | |
+-| List | 電話 | client.contactPhone | Display | clients.contact_phone | text | Sales/Support | - | |
++| List | 契約ステータス | client.contractStatus | Display | clients.stage | client_stage | Direction/Support | stage-changed | [ASSUMPTION] DB列未実測 / UIはDisplayStatusに変換 |
++| List | 業種 | client.industry | Display | clients.industry | text | Sales/Support | - | [ASSUMPTION] DB列未実測 |
++| List | 担当者 | client.contactPerson | Display | clients.contact_person | text | Sales/Support | - | [ASSUMPTION] DB列未実測 / source: `src/utils/clientData.ts` |
++| List | メール | client.contactEmail | Display | clients.contact_email | text | Sales/Support | - | [ASSUMPTION] DB列未実測 / source: `src/utils/clientData.ts` |
++| List | 電話 | client.contactPhone | Display | clients.contact_phone | text | Sales/Support | - | [ASSUMPTION] DB列未実測 / source: `src/utils/clientData.ts` |
+ 
+ ### 2.3 Client Detail（Sales）
+ View key: `client-detail`  
+@@ -65,12 +65,12 @@ Component: `ClientDetailPage`
+ | UI area | UI label | Internal name | Type | SSOT source | Type/enum | Who updates | Event | Notes |
+ |---|---|---|---|---|---|---|---|---|
+ | Header | クライアント名 | clientData.name | Display | clients.name | text | - | - | |
+-| Pipeline | ステージ | pipelineStage | Input | clients.stage | client_stage | Direction/Support | stage-changed | transitionStage経由 |
+-| Basic Info | 担当者 | contactPerson | Input | clients.contact_person | text | Sales/Support | - | |
+-| Basic Info | メール | contactEmail | Input | clients.contact_email | text | Sales/Support | - | |
+-| Basic Info | 電話 | contactPhone | Input | clients.contact_phone | text | Sales/Support | - | |
+-| Assignment | Sales担当 | salesRepId | Input | clients.sales_rep_id | uuid | Support | sales-owner-changed | |
+-| Assignment | Direction担当 | directionRepId | Input | clients.direction_rep_id | uuid | Sales | direction-owner-changed | |
++| Pipeline | ステージ | pipelineStage | Input | clients.stage | client_stage | Direction/Support | stage-changed | [ASSUMPTION] DB列未実測 / transitionStage経由 |
++| Basic Info | 担当者 | contactPerson | Input | clients.contact_person | text | Sales/Support | - | [ASSUMPTION] DB列未実測 |
++| Basic Info | メール | contactEmail | Input | clients.contact_email | text | Sales/Support | - | [ASSUMPTION] DB列未実測 |
++| Basic Info | 電話 | contactPhone | Input | clients.contact_phone | text | Sales/Support | - | [ASSUMPTION] DB列未実測 |
++| Assignment | Sales担当 | salesRepId | Input | clients.sales_rep_id | uuid | Support | sales-owner-changed | [ASSUMPTION] DB列未実測 |
++| Assignment | Direction担当 | directionRepId | Input | clients.direction_rep_id | uuid | Sales | direction-owner-changed | [ASSUMPTION] DB列未実測 |
+ 
+ ### 2.4 Direction Client Detail（Sales/Direction）
+ View key: `direction-client-detail` / `sales-client-detail`  
+@@ -80,8 +80,8 @@ Component: `DirectionClientDetail`
+ | UI area | UI label | Internal name | Type | SSOT source | Type/enum | Who updates | Event | Notes |
+ |---|---|---|---|---|---|---|---|---|
+ | Header | クライアント名 | clientData.name | Display | clients.name | text | - | - | |
+-| Tab | 進捗管理 | (stage in KPIs) | Display | clients.stage | client_stage | Direction | stage-changed | |
+-| AI | AI URL | generatedUrl | Display | (computed) | - | - | ai-url-issued | URLは生成値 |
++| Tab | 進捗管理 | (stage in KPIs) | Display | clients.stage | client_stage | Direction | stage-changed | [ASSUMPTION] DB列未実測 |
++| AI | AI URL | generatedUrl | Display | (computed) | - | - | ai-url-issued | source: `src/components/direction-board/DirectionClientDetail.tsx` |
+ 
+ ### 2.5 Support Client Intelligence
+ View key: `control-clients`  
+@@ -90,10 +90,10 @@ Component: `ClientIntelligence`
+ 
+ | UI area | UI label | Internal name | Type | SSOT source | Type/enum | Who updates | Event | Notes |
+ |---|---|---|---|---|---|---|---|---|
+-| Stats | 総クライアント | clientStats.total | Display | clients | number | - | - | UIスタブ |
+-| List | クライアント名 | client.name | Display | clients.name | text | - | - | |
+-| List | ステータス | client.status | Display | clients.stage | client_stage | Direction/Support | stage-changed | UIスタブ |
+-| List | LTV/月額/NPS | client.ltv 等 | Display | (contracts/metrics) | number | - | - | SSOT外 |
++| Stats | 総クライアント | clientStats.total | Display | clients | number | - | - | UIスタブ（source: `src/components/control-board/ClientIntelligence.tsx`） |
++| List | クライアント名 | client.name | Display | clients.name | text | - | - | UIスタブ |
++| List | ステータス | client.status | Display | clients.stage | client_stage | Direction/Support | stage-changed | UIスタブ / [ASSUMPTION] DB列未実測 |
++| List | LTV/月額/NPS | client.ltv 等 | Display | (contracts/metrics) | number | - | - | UIスタブ（source: `src/components/control-board/ClientIntelligence.tsx`） |
+ 
+ ---
+ 
+@@ -108,6 +108,13 @@ Component: `ClientIntelligence`
+ 
+ ---
+ 
++## 3.1 SSOT外の参照元（AI向け補足）
++- contracts: `src/utils/contractData.ts`
++- KPI/analytics: `src/utils/clientData.ts`（localStorage）
++- UI-only status: `src/utils/clientData.ts`（tasks/KPI由来）
++
++---
++
+ ## 4. コード検索の観点（rg例）
+ ```bash
+ rg -n "my-clients|clients-all|client-detail|sales-client-detail|direction-client-detail|control-clients" src/App.tsx
+diff --git a/src/docs/data/SSOT_EVENT_CATALOG.md b/src/docs/data/SSOT_EVENT_CATALOG.md
+index 504ac06..758df68 100644
+--- a/src/docs/data/SSOT_EVENT_CATALOG.md
++++ b/src/docs/data/SSOT_EVENT_CATALOG.md
+@@ -9,6 +9,12 @@
+ - **type（enum: public.client_event_type）**を正として扱う
+ - event_type（text）はレガシー（新実装では使わない）
+ 
++### enum実測貼付欄（必須）
++```sql
++select unnest(enum_range(null::public.client_event_type))::text as client_event_type;
++```
++TODO: paste output
++
+ ---
+ 
+ ## 2. 共通項目
+@@ -20,46 +26,26 @@
+ ---
+ 
+ ## 3. イベント定義（payload規約）
++### 3.1 Confirmed（DB実測）
++TODO: enum_range出力を貼った後に、実測済みのtypeのみ列挙する
+ 
+-### client-created
+-- 推奨キー
+-  - initial_stage
+-  - created_by_role
++### 3.2 [ASSUMPTION] docs/コード由来（DB未実測）
++> DBでの enum 実測が取れるまで **確定扱いにしない**。
+ 
+-### stage-changed（必須）
++#### stage-changed
+ - 必須キー
+   - from_stage
+   - to_stage
+ 
+-### sales-owner-changed
+-- 推奨キー
+-  - from_sales_rep_id
+-  - to_sales_rep_id
+-
+-### direction-owner-changed
++#### direction-owner-changed
+ - 推奨キー
+   - from_direction_rep_id
+   - to_direction_rep_id
+ 
+-### support-owner-changed
+-- 推奨キー
+-  - from_support_rep_id
+-  - to_support_rep_id
+-
+-### ai-url-issued
++#### client-created
+ - 推奨キー
+-  - url
+-  - issued_at
+-
+-### outbox-processed
+-- 推奨キー
+-  - batch_id
+-  - processed_at
+-
+-### proposal-ready
+-- 推奨キー
+-  - document_id
+-  - prepared_at
++  - initial_stage
++  - created_by_role
+ 
+ ---
+ 
+@@ -73,3 +59,12 @@
+ ## 5. Append-only
+ - client_events は UPDATE/DELETE をトリガーで禁止
+ - アプリは INSERT のみ行う
++
++---
++
++## [FUTURE] 追加候補（未確定）
++- sales-owner-changed
++- support-owner-changed
++- ai-url-issued
++- outbox-processed
++- proposal-ready
+diff --git a/src/docs/ssot-gate/DIRECTION_E2E.md b/src/docs/ssot-gate/DIRECTION_E2E.md
+index a48fb57..9449b4f 100644
+--- a/src/docs/ssot-gate/DIRECTION_E2E.md
++++ b/src/docs/ssot-gate/DIRECTION_E2E.md
+@@ -1,10 +1,15 @@
+-# Direction E2E（DB側）— 任命→可視→更新→監査（append-only）
++# Direction E2E（DB側）
+ 最終更新: 2025-12-31
+ 
+-## 目的
+-Directionロールが「任命済みクライアントのみ」見え、ステージ変更でき、変更が **append-only監査ログ**として残ることを証明する。
++## 1. 目的
++- 任命前は見えない
++- 任命後は見える
++- stage更新と client_events 追記がセットで行われる
++- client_events は append-only（UPDATE/DELETE拒否）
+ 
+-## テストデータ（例）
++---
++
++## 2. テストデータ（例）
+ - org_id: `cc1dbc44-49be-4c47-99db-8c3bc77e6b7a`
+ - direction_uid: `5b5513f1-14d0-43ee-b1b1-a9d3dd36b435`
+ - sales_uid: `d1c265c6-7d07-4df1-811f-5c943ceebfba`
+@@ -12,15 +17,14 @@ Directionロールが「任命済みクライアントのみ」見え、ステ
+ 
+ ---
+ 
+-## 1) E2E（ROLLBACK安全版）
+-> 1トランザクション内で「任命→可視→stage更新→events追記」を確認し、**最後にROLLBACK**します。  
++## 3. 手順（ROLLBACK前提）
+ > set_config は **DOブロック**で実行する（CTE最適化落ち回避）。
+ 
++### 3.1 任命前：Direction から対象 client が見えない
+ ```sql
+ begin;
+-
+--- Step 1: Direction任命前（Directionから0件）
+ set local role authenticated;
++
+ do $$
+ begin
+   perform set_config('request.jwt.claim.sub',  '5b5513f1-14d0-43ee-b1b1-a9d3dd36b435', true);
+@@ -32,7 +36,15 @@ select id, name, stage::text as stage, direction_rep_id
+ from public.clients
+ where id = '91a4fd11-909b-4370-b34e-5b59e52fc0fe'::uuid;
+ 
+--- Step 2: Salesが任命
++rollback;
++```
++期待: 0行（任命前は見えないのが正常）
++
++### 3.2 Sales任命 → Direction可視 → stage更新 + events追記（同一Tx）
++```sql
++begin;
++
++-- Salesが任命
+ set local role authenticated;
+ do $$
+ begin
+@@ -46,7 +58,7 @@ set direction_rep_id = '5b5513f1-14d0-43ee-b1b1-a9d3dd36b435'::uuid
+ where id = '91a4fd11-909b-4370-b34e-5b59e52fc0fe'::uuid
+ returning id, name, stage::text as stage, direction_rep_id;
+ 
+--- Step 3: 任命後（Directionから1件）
++-- Direction可視
+ set local role authenticated;
+ do $$
+ begin
+@@ -59,7 +71,7 @@ select id, name, stage::text as stage, direction_rep_id
+ from public.clients
+ where id = '91a4fd11-909b-4370-b34e-5b59e52fc0fe'::uuid;
+ 
+--- Step 4: Directionがstage更新 + client_events追記
++-- stage更新 + audit event
+ update public.clients
+ set stage = 'ai-url-issued'::public.client_stage
+ where id = '91a4fd11-909b-4370-b34e-5b59e52fc0fe'::uuid
+@@ -77,30 +89,40 @@ returning id, type::text as type, actor_id, created_at, payload;
+ 
+ rollback;
+ ```
+-
+ 期待:
+-- Step1: 0行（任命前は見えないのが正常）
+-- Step2: 1行返る（direction_rep_idが入る）
+-- Step3: 1行返る（Directionから見える）
+-- Step4: stage更新 + events追記が同時に確認できる
++- Direction可視: 1行返る
++- stage更新 + events追記が同一Txで確認できる
+ 
+ ---
+ 
+-## 2) append-only 証明（UPDATE/DELETE が拒否される）
++## 4. append-only 検証（UPDATE/DELETE が P0001）
++> 期待されるエラーを確認する。各SQLは単体実行する。
++
++### 4.1 UPDATE should fail
+ ```sql
+--- UPDATE should fail
+ update public.client_events
+ set payload = payload || jsonb_build_object('tamper_test', true)
+ where id = '1996b765-c16b-40d0-87b7-114abaa0eb16'::uuid;
++```
++期待: `P0001: client_events is append-only`
+ 
+--- DELETE should fail
++### 4.2 DELETE should fail
++```sql
+ delete from public.client_events
+ where id = '1996b765-c16b-40d0-87b7-114abaa0eb16'::uuid;
+ ```
++期待: `P0001: client_events is append-only`
++
++---
+ 
+-期待：いずれも `P0001: client_events is append-only`
++## 5. 実行済みログ
++- 任命前0件: 未実行 / TODO: paste result
++- 任命後可視: 未実行 / TODO: paste result
++- stage更新 + events追記: 未実行 / TODO: paste result
++- append-only: `P0001: client_events is append-only`
+ 
+ ---
+ 
+-## 検証ログ（実行済み：例）
+-- `client_events` UPDATE/DELETE は `P0001` で拒否（append-only確定）
++## [FUTURE] RPC（Phase6以降）
++- rpc.assign_direction_rep
++- rpc.transition_client_stage
+diff --git a/src/docs/ssot-gate/PHASE_B_RLS_PROD.md b/src/docs/ssot-gate/PHASE_B_RLS_PROD.md
+index 377cb11..a7239c5 100644
+--- a/src/docs/ssot-gate/PHASE_B_RLS_PROD.md
++++ b/src/docs/ssot-gate/PHASE_B_RLS_PROD.md
+@@ -1,13 +1,12 @@
+ # Phase B — RLS 本番寄せ（Production-like）＋ client_events append-only
+ 最終更新: 2025-12-31
+ 
+-## 目的
++## 1. 目的 / 要件
++### 目的
+ - Sales / Direction / Support のアクセス制御を **DB（RLS）で担保**する（UIで隠さない）
+ - client_events を append-only（insertのみ）として監査ログにする（update/delete禁止）
+ 
+----
+-
+-## 権限要件（本番寄せ）
++### 要件（RLS）
+ - Sales: 自orgのみ
+ - Direction: 任命済みのみ（`clients.direction_rep_id = auth.uid()`）
+ - Support: 全件
+@@ -15,7 +14,7 @@
+ 
+ ---
+ 
+-## 重要な罠（必ず守る）
++## 2. 重要な罠（必ず守る）
+ - set_config を CTE に入れると最適化で消えることがある  
+   → **検証は DO ブロックで set_config を実行**
+ - SQL内の「同一ステート参照」は誤読が起きる  
+@@ -23,13 +22,11 @@
+ 
+ ---
+ 
+-## 1) members: 42P17（無限再帰）対策の確定実装
+-### 背景
+-`members_select_support_all` の policy qual が `members` を参照すると、RLS評価が自己再帰して **42P17** になります。
+-
+-### 対策（確定）
+-policyから `members` 直接参照を排除し、**SECURITY DEFINER関数** `public.is_support()` 経由にする。
++## 3. 適用SQL（参考：再適用用）
++> 既に適用済みの場合は **実行しない**。  
++> 実行する場合は **1ブロックずつ**。
+ 
++### 3.1 is_support（42P17回避）
+ ```sql
+ create or replace function public.is_support()
+ returns boolean
+@@ -47,48 +44,9 @@ $$;
+ 
+ revoke all on function public.is_support() from public;
+ grant execute on function public.is_support() to authenticated;
+-
+-drop policy if exists members_select_support_all on public.members;
+-
+-create policy members_select_support_all
+-on public.members
+-for select
+-to authenticated
+-using (public.is_support());
+ ```
+ 
+----
+-
+-## 2) 適用SQL（Supabase SQL Editor）
+-> **上から順に**実行（順序厳守）。  
+-> 既存ポリシーは必ず一度リセットする。
+-
+-### B-0 現状確認
+-```sql
+-select schemaname, tablename, policyname, cmd, roles
+-from pg_policies
+-where schemaname = 'public'
+-  and tablename in ('members','orgs','clients','client_events')
+-order by tablename, policyname;
+-```
+-
+-### B-RESET 既存ポリシー全削除
+-```sql
+-do $$
+-declare r record;
+-begin
+-  for r in
+-    select tablename, policyname
+-    from pg_policies
+-    where schemaname='public'
+-      and tablename in ('members','orgs','clients','client_events')
+-  loop
+-    execute format('drop policy if exists %I on public.%I;', r.policyname, r.tablename);
+-  end loop;
+-end $$;
+-```
+-
+-### B-1 members RLS（自分の行 + supportは全件）
++### 3.2 members RLS（自分の行 + supportは全件）
+ ```sql
+ alter table public.members enable row level security;
+ 
+@@ -105,7 +63,7 @@ to authenticated
+ using (public.is_support());
+ ```
+ 
+-### B-2 clients RLS（Support/Sales/Direction）
++### 3.3 clients RLS（Support/Sales/Direction）
+ ```sql
+ alter table public.clients enable row level security;
+ 
+@@ -200,7 +158,7 @@ with check (
+ );
+ ```
+ 
+-### B-3 client_events RLS（可視性一致 + insert条件）
++### 3.4 client_events RLS（可視性一致 + insert条件）
+ ```sql
+ alter table public.client_events enable row level security;
+ 
+@@ -241,7 +199,7 @@ with check (
+ );
+ ```
+ 
+-### B-4 append-onlyトリガー（UPDATE/DELETE拒否）
++### 3.5 append-onlyトリガー（UPDATE/DELETE拒否）
+ ```sql
+ create or replace function public.block_client_events_mutation()
+ returns trigger
+@@ -266,15 +224,11 @@ for each row execute function public.block_client_events_mutation();
+ 
+ ---
+ 
+-## 3) 検証SQL（ROLLBACK / DOブロック）
+-```sql
+--- members policies
+-select policyname, cmd, qual
+-from pg_policies
+-where schemaname='public' and tablename='members'
+-order by policyname;
++## 4. 検証SQL（ROLLBACK前提）
++> set_config は **DOブロック**で実行する。
+ 
+--- Step10: ROLLBACK 検証（support）
++### 4.1 members可視性（support）
++```sql
+ begin;
+ 
+ update public.members
+@@ -297,8 +251,10 @@ select jsonb_build_object(
+ ) as result;
+ 
+ rollback;
++```
+ 
+--- Step11: direction 自分のみ
++### 4.2 members可視性（direction）
++```sql
+ begin;
+ set local role authenticated;
+ 
+@@ -320,6 +276,28 @@ rollback;
+ 
+ ---
+ 
+-## 4) 検証ログ（実行済み）
+-- Step10（ROLLBACK, support）: `is_support() = true` / `members_visible_count = 6`
+-- Step11（direction）: `is_support() = false` / `members_visible_count = 1`
++## 5. 検証ログ（実行済み）
++- Step10（support）: is_support() = true / members_visible_count = 6
++- Step11（direction）: is_support() = false / members_visible_count = 1
++
++---
++
++## 6. Appendix（破壊的操作 / 通常手順に含めない）
++### A-1 既存ポリシー全削除（強い警告）
++> **WARNING**: 既存の全policyを削除します。  
++> 適用事故のリスクが高いため、通常手順には置かない。
++
++```sql
++do $$
++declare r record;
++begin
++  for r in
++    select tablename, policyname
++    from pg_policies
++    where schemaname='public'
++      and tablename in ('members','orgs','clients','client_events')
++  loop
++    execute format('drop policy if exists %I on public.%I;', r.policyname, r.tablename);
++  end loop;
++end $$;
++```
+diff --git a/src/docs/ssot-gate/VERIFICATION_BASELINE.md b/src/docs/ssot-gate/VERIFICATION_BASELINE.md
+index 8405d33..880739d 100644
+--- a/src/docs/ssot-gate/VERIFICATION_BASELINE.md
++++ b/src/docs/ssot-gate/VERIFICATION_BASELINE.md
+@@ -22,6 +22,7 @@ where schemaname='public'
+   and tablename in ('members','clients','client_events')
+ order by tablename, cmd, policyname;
+ ```
++TODO: paste output
+ 
+ ---
+ 
+@@ -34,6 +35,7 @@ where n.nspname='public'
+   and p.proname in ('set_updated_at','block_client_events_mutation','is_support')
+ order by p.proname;
+ ```
++TODO: paste output
+ 
+ ---
+ 
+@@ -43,6 +45,7 @@ select unnest(enum_range(null::public.member_role))::text as member_role;
+ select unnest(enum_range(null::public.client_stage))::text as client_stage;
+ select unnest(enum_range(null::public.client_event_type))::text as client_event_type;
+ ```
++TODO: paste output
+ 
+ ---
+ 
+@@ -54,6 +57,7 @@ where event_object_schema = 'public'
+   and event_object_table in ('clients','client_events')
+ order by event_object_table, trigger_name;
+ ```
++TODO: paste output
+ 
+ ---
+ 
+@@ -65,8 +69,8 @@ where table_schema='public' and table_name in ('orgs','members','clients','clien
+ order by table_name, ordinal_position;
+ ```
+ 
+-### 参考スナップショット（repo由来の最小要件）
+-> 実行SQLの結果で上書きし、ここは最新版に更新する。
++### 参考スナップショット（[ASSUMPTION] repo由来の最小要件）
++> DB実測で **必ず上書き** する。
+ 
+ #### public.orgs（最低限）
+ - id: uuid

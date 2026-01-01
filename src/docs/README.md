@@ -21,6 +21,32 @@
 | **[AUDIT_PLAYBOOK.md](AUDIT_PLAYBOOK.md)** | 監査コマンド・合否基準の正本 | Phase完了時の検証・リリース前監査時 | 低（監査項目追加時） |
 | **[MODE_AB_PLAYBOOK.md](MODE_AB_PLAYBOOK.md)** | Mode AB運用プロトコル（Step A→B提案→停止） | Mode AB実行時の手順確認 | 低（運用プロトコル変更時） |
 
+---
+
+## 🧱 SSOTゲート仕様書パック（Phase0→5優先）
+**目的**: SSOT（Supabase public）を正本として、DB/画面/イベント/AI取得束を「すぐ統合」できる状態にする。
+
+### 読む順番（最短）
+1. `src/docs/ssot-gate/VERIFICATION_BASELINE.md`（Baseline固定）
+2. `src/docs/ssot-gate/PHASE_A_DB_CONTRACT.md`（DB契約）
+3. `src/docs/ssot-gate/PHASE_B_RLS_PROD.md`（RLS本番寄せ）
+4. `src/docs/ssot-gate/DIRECTION_E2E.md`（DB側E2E）
+5. `src/docs/data/CLIENT_DATA_DICTIONARY.md`（データ辞書）
+6. `src/docs/data/SSOT_EVENT_CATALOG.md`（イベント規約）
+7. `src/docs/data/DASHBOARD_FIELD_MAP.md`（画面→内部名→DB列）
+8. `src/docs/ai/CLIENT_CONTEXT_BUNDLE.md`（AI取得束）
+9. `src/docs/ai/AI_INTEGRATION_NOTES.md`（AI運用ノート）
+
+### Gate（完了条件）
+- Baselineが残っており、差分説明ができる
+- 画面マップとデータ辞書だけで統合が開始できる
+- client_events が append-only で解釈可能（payload規約がある）
+
+### docs運用ルール（必須）
+- **SQL（コードブロック）と検証ログは分離**する
+- 検証は原則 **BEGIN→ROLLBACK**
+- set_config は **DOブロック**で実行する
+
 ### 📊 補完ドキュメント（履歴・レポート系）
 
 | ドキュメント | 役割 | 用途 |
