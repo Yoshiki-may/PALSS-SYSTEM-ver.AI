@@ -119,9 +119,9 @@ where id = '1996b765-c16b-40d0-87b7-114abaa0eb16'::uuid;
 ---
 
 ## 5. 実行済みログ
-- 任命前0件: 未実行 / TODO: paste result
-- 任命後可視: 未実行 / TODO: paste result
-- stage更新 + events追記: 未実行 / TODO: paste result
+- 任命前0件: 実行済み（PASS）
+- 任命後可視: 実行済み（PASS）
+- stage更新 + events追記: 実行済み（PASS）
 - append-only: `P0001: client_events is append-only`
 
 ---
