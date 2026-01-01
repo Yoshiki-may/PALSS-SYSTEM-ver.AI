@@ -9,10 +9,12 @@
 - **type（enum: public.client_event_type）**を正として扱う
 - event_type（text）はレガシー（新実装では使わない）
 
+
 ### enum実測貼付欄（DB実測）
 ```sql
 select unnest(enum_range(null::public.client_event_type))::text as client_event_type;
 ```
+
 実測（CONFIRMED DB）:
 - client-created
 - stage-changed

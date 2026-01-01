@@ -228,7 +228,7 @@ select unnest(enum_range(null::public.client_event_type))::text as client_event_
 - hearing-completed
 - proposal-ready
 
-### [FUTURE] client_event_type（DB未実測）
+### [FUTURE] client_event_type（DB未実測・設計候補）
 - outbox-processed
 
 ---
