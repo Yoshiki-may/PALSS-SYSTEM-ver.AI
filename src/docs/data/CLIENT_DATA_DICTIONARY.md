@@ -43,20 +43,31 @@ order by ordinal_position;
 
 特記事項（実測）:
 - members.org_id: is_nullable = NO / column_default = default org
+- members.email: is_nullable = YES
+- members.auth_uid: is_nullable = YES
+- members.role: column_default = 'sales'
 
 ### member_role enum
 ```sql
 select unnest(enum_range(null::public.member_role))::text as member_role;
 ```
 
-### enum_range実測貼付（未取得）
+### enum_range実測（CONFIRMED DB）
+- sales
+- direction
+- editor
+- creator
+- support
+- client
 
 ### Meaning / Ownership / AI用途
 | Column | Meaning | Updated by | Event | AI用途 |
 |---|---|---|---|---|
 | id | auth.users.id と一致 | System | - | 必須 |
+| email | 連絡先メール | Support/システム | - | 推奨 |
 | org_id | 所属org | Support | - | 必須 |
 | role | 権限（sales/direction/support等） | Support | - | 必須 |
+| auth_uid | 旧auth連携ID | System | - | 任意 |
 | created_at | 作成日時 | System | - | 任意 |
 | updated_at | 更新日時 | System | - | 任意 |
 
@@ -81,6 +92,7 @@ order by ordinal_position;
 - clients.direction_rep_id: is_nullable = YES
 - clients.industry: 存在
 - clients.ai_url: 存在
+- clients.linked_client_user_id: is_nullable = YES
 - clients.contact_email / contact_phone / contact_person: 存在しない
 
 ### client_stage enum
@@ -88,19 +100,32 @@ order by ordinal_position;
 select unnest(enum_range(null::public.client_stage))::text as client_stage;
 ```
 
-### enum_range実測貼付（未取得）
+### enum_range実測（CONFIRMED DB）
+- lead
+- first-appointment-scheduled
+- ai-url-issued
+- hearing-completed
+- proposal-preparing
+- proposal-meeting-scheduled
+- proposed
+- contracted
+- active
+- paused
+- lost
+- terminated
 
 ### Key fields（必須）
 | Column | Meaning | Updated by | Event | AI用途 |
 |---|---|---|---|---|
 | id | クライアント主キー | System | - | 必須 |
-| name | 表示名 | Sales/Support | client-created | 必須 |
-| org_id | 所属org | Sales/Support | client-created | 必須 |
-| stage | 現在状態（SSOT） | Direction/Support | stage-changed | 必須 |
-| sales_rep_id | Sales担当（auth.uid） | Support | sales-owner-changed | 推奨 |
-| direction_rep_id | Direction担当（任命済みでセット） | Sales | direction-owner-changed | 推奨 |
+| name | 表示名 | Sales/Support/システム | client-created | 必須 |
+| org_id | 所属org | Sales/Support/システム | client-created | 必須 |
+| stage | 現在状態（SSOT） | Direction（任命済み）/Support/システム | stage-changed | 必須 |
+| sales_rep_id | Sales担当（auth.uid） | Support/システム | sales-owner-changed | 推奨 |
+| direction_rep_id | Direction担当（任命済みでセット） | Sales/システム | direction-owner-changed | 推奨 |
+| linked_client_user_id | 連携ユーザーID | System | - | 任意 |
 | industry | 業種 | Sales/Support | - | 任意 |
-| ai_url | AI URL | Direction/Support | ai-url-issued | 任意 |
+| ai_url | AI URL | Sales/Support/システム | ai-url-issued | 任意 |
 | created_at | 作成日時 | System | - | 任意 |
 | updated_at | 更新日時 | System | - | 任意 |
 
@@ -110,7 +135,7 @@ select unnest(enum_range(null::public.client_stage))::text as client_stage;
 
 ### 更新責任
 - direction_rep_id: Salesが任命
-- stage: Direction（任命済み）/Support
+- stage: Direction（任命済み）/Support/システム
 
 ### 監査
 - stageが変わると client_events.type='stage-changed' を追記（append-only）
@@ -129,6 +154,8 @@ order by ordinal_position;
 特記事項（実測）:
 - client_events.type: enum（client_event_type）
 - client_events.event_type: text（nullable、レガシー）
+- client_events.org_id: is_nullable = YES
+- client_events.payload: column_default = '{}'
 
 ### client_event_type enum
 ```sql
@@ -165,9 +192,31 @@ select unnest(enum_range(null::public.client_event_type))::text as client_event_
 ---
 
 ## 5. enum値（実測貼付）
-- member_role: 未取得
-- client_stage: 未取得
-- client_event_type: 上記実測値
+- member_role: CONFIRMED (DB)
+- client_stage: CONFIRMED (DB)
+- client_event_type: CONFIRMED (DB)
+
+### [CONFIRMED (DB)] member_role（enum_range実測）
+- sales
+- direction
+- editor
+- creator
+- support
+- client
+
+### [CONFIRMED (DB)] client_stage（enum_range実測）
+- lead
+- first-appointment-scheduled
+- ai-url-issued
+- hearing-completed
+- proposal-preparing
+- proposal-meeting-scheduled
+- proposed
+- contracted
+- active
+- paused
+- lost
+- terminated
 
 ### [CONFIRMED (DB)] client_event_type（enum_range実測）
 - client-created

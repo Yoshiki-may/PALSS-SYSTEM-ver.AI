@@ -81,7 +81,7 @@ Component: `DirectionClientDetail`
 |---|---|---|---|---|---|---|---|---|
 | Header | クライアント名 | clientData.name | Display | clients.name | text | - | - | |
 | Tab | 進捗管理 | (stage in KPIs) | Display | clients.stage | client_stage | Direction | stage-changed | |
-| AI | AI URL | generatedUrl | Display | (computed) | - | - | ai-url-issued | source: `src/components/direction-board/DirectionClientDetail.tsx` |
+| AI | AI URL | generatedUrl | Display | clients.ai_url | text | Sales/Support | ai-url-issued | source: `src/components/direction-board/DirectionClientDetail.tsx` |
 
 ### 2.5 Support Client Intelligence
 View key: `control-clients`  

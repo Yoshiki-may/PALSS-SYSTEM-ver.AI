@@ -45,6 +45,28 @@ select unnest(enum_range(null::public.member_role))::text as member_role;
 select unnest(enum_range(null::public.client_stage))::text as client_stage;
 select unnest(enum_range(null::public.client_event_type))::text as client_event_type;
 ```
+member_role（実測）:
+- sales
+- direction
+- editor
+- creator
+- support
+- client
+
+client_stage（実測）:
+- lead
+- first-appointment-scheduled
+- ai-url-issued
+- hearing-completed
+- proposal-preparing
+- proposal-meeting-scheduled
+- proposed
+- contracted
+- active
+- paused
+- lost
+- terminated
+
 client_event_type（実測）:
 - client-created
 - stage-changed
@@ -66,11 +88,11 @@ where event_object_schema = 'public'
 order by event_object_table, trigger_name;
 ```
 実測:
-| trigger_name | event_object_table | action_statement |
-|---|---|---|
-| client_events_block_delete | client_events | block_client_events_mutation |
-| client_events_block_update | client_events | block_client_events_mutation |
-| trg_clients_updated_at | clients | set_updated_at |
+| trigger_name | event_object_table | action_timing | event_manipulation | action_statement |
+|---|---|---|---|---|
+| client_events_block_delete | client_events | BEFORE | DELETE | EXECUTE FUNCTION block_client_events_mutation() |
+| client_events_block_update | client_events | BEFORE | UPDATE | EXECUTE FUNCTION block_client_events_mutation() |
+| trg_clients_updated_at | clients | BEFORE | UPDATE | EXECUTE FUNCTION set_updated_at() |
 
 ---
 
@@ -87,9 +109,11 @@ order by table_name, ordinal_position;
 - clients.org_id / sales_rep_id / direction_rep_id: nullable（YES）
 - clients.industry: 存在
 - clients.ai_url: 存在
+- clients.linked_client_user_id: nullable（YES）
 - clients.contact_email / contact_phone / contact_person: 存在しない
 - client_events.type: enum（client_event_type）
 - client_events.event_type: text（nullable、レガシー）
+- client_events.org_id: nullable（YES）
 
 #### public.orgs（最低限）
 - id: uuid
@@ -99,30 +123,34 @@ order by table_name, ordinal_position;
 
 #### public.members（最低限）
 - id: uuid
-- org_id: uuid
-- role: member_role
+- email: text (nullable)
+- org_id: uuid (default org)
+- role: member_role (default 'sales')
+- auth_uid: uuid (nullable)
 - created_at: timestamptz
 - updated_at: timestamptz
 
 #### public.clients（最低限）
 - id: uuid
-- org_id: uuid
+- org_id: uuid (nullable)
 - name: text
-- sales_rep_id: uuid
+- sales_rep_id: uuid (nullable)
 - direction_rep_id: uuid (nullable)
-- stage: client_stage or text
+- linked_client_user_id: uuid (nullable)
+- ai_url: text (nullable)
+- stage: client_stage
 - industry: text (nullable)
 - created_at: timestamptz
 - updated_at: timestamptz
 
 #### public.client_events（最低限）
 - id: uuid
-- org_id: uuid
+- org_id: uuid (nullable)
 - client_id: uuid
-- type: client_event_type (推奨)
-- event_type: text (レガシー)
+- type: client_event_type
+- event_type: text (nullable, レガシー)
 - actor_id: uuid
-- payload: jsonb
+- payload: jsonb (default {})
 - created_at: timestamptz
 
 ---
