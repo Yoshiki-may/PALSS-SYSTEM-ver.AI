@@ -8,3 +8,7 @@ coverage/
 .env
 
 opt/
+# --- generated artifacts ---
+docs-pack.zip
+src/docs/docs-pack.zip
+*.zip
