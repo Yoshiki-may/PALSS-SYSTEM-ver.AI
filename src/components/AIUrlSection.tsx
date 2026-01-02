@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Sparkles, ExternalLink, Copy, Check, Clock, AlertCircle } from 'lucide-react';
 import { buildAIUrlGeneratedAtKey, buildLegacyAIUrlGeneratedAtKey } from '../core/infrastructure/persistence/localStorage/storageKeyBuilders';
+import { issueAiPortalUrl } from '../utils/issueAiPortalUrl';
 
 interface AIUrlSectionProps {
   clientId: string;
@@ -27,20 +28,24 @@ export function AIUrlSection({ clientId, onGenerateAIUrl }: AIUrlSectionProps) {
     }
   }, [clientId]);
 
-  const handleGenerateAIUrl = () => {
-    const baseUrl = window.location.origin;
-    const url = `${baseUrl}/hearing?clientId=${clientId}`;
-    setGeneratedUrl(url);
-    
-    const now = new Date();
-    setUrlGeneratedAt(now);
-    
-    // P1-5: localStorage に保存（SSOT ではなく派生データとして扱う）
-    const storageKey = buildAIUrlGeneratedAtKey(clientId);
-    localStorage.setItem(storageKey, now.toISOString());
-    
-    if (onGenerateAIUrl) {
-      onGenerateAIUrl();
+  const handleGenerateAIUrl = async () => {
+    try {
+      const result = await issueAiPortalUrl(clientId, 'issue');
+      setGeneratedUrl(result.url);
+      
+      const now = new Date();
+      setUrlGeneratedAt(now);
+      
+      // P1-5: localStorage に保存（SSOT ではなく派生データとして扱う）
+      const storageKey = buildAIUrlGeneratedAtKey(clientId);
+      localStorage.setItem(storageKey, now.toISOString());
+      
+      if (onGenerateAIUrl) {
+        onGenerateAIUrl();
+      }
+    } catch (error) {
+      console.error('[AIUrlSection] Failed to issue AI URL:', error);
+      alert('AI URLの発行に失敗しました。再度お試しください。');
     }
   };
 
@@ -175,3 +180,4 @@ export function AIUrlSection({ clientId, onGenerateAIUrl }: AIUrlSectionProps) {
     </div>
   );
 }
+

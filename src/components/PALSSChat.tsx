@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type ReactNode } from 'react';
 import { Send, Sparkles, MessageCircle, Users, Target, TrendingUp, FileText, Lightbulb } from 'lucide-react';
 
 interface ChatCard {
@@ -9,7 +9,12 @@ interface ChatCard {
   prompt: string;
 }
 
-export function PALSSChat() {
+interface PALSSChatProps {
+  onMessagesChange?: (messages: Array<{ role: 'user' | 'assistant'; content: string }>) => void;
+  footer?: ReactNode;
+}
+
+export function PALSSChat({ onMessagesChange, footer }: PALSSChatProps) {
   const [inputValue, setInputValue] = useState('');
   const [isActive, setIsActive] = useState(false);
   const [messages, setMessages] = useState<Array<{ role: 'user' | 'assistant'; content: string }>>([]);
@@ -127,6 +132,12 @@ export function PALSSChat() {
       handleSendMessage();
     }
   };
+
+  useEffect(() => {
+    if (onMessagesChange) {
+      onMessagesChange(messages);
+    }
+  }, [messages, onMessagesChange]);
 
   // Get background gradient classes based on theme
   const getBackgroundGradient = () => {
@@ -279,6 +290,11 @@ export function PALSSChat() {
               </button>
             </div>
           </div>
+          {footer && (
+            <div className="mt-4">
+              {footer}
+            </div>
+          )}
         </div>
       )}
     </div>
