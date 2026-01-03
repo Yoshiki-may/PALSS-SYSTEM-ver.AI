@@ -1,3 +1,4 @@
+# Node / Frontend build artifacts
 node_modules/
 build/
 dist/
@@ -5,6 +6,31 @@ dist/
 coverage/
 *.log
 
+# Secrets / keys (絶対Gitに入れない)
 .env
+.env.*
+!**/.env.example
+*.pem
+*.key
 
-opt/
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Docker volumes / local persistent data (Git管理しない)
+data/
+pgdata/
+n8n_data/
+volumes/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Track only opt/palss (ignore other stuff under opt/)
+opt/*
+!opt/palss/
+!opt/palss/**
