@@ -49,3 +49,17 @@ Thumbs.db
 opt/*
 !opt/palss/
 !opt/palss/**
+
+# re-ignore secrets even under opt/palss (because !opt/palss/** un-ignores everything)
+opt/palss/**/.env
+opt/palss/**/.env.*
+!opt/palss/**/.env.example
+opt/palss/**/*.pem
+opt/palss/**/*.key
+
+# re-ignore volumes/data under opt/palss
+opt/palss/**/data/
+opt/palss/**/pgdata/
+opt/palss/**/n8n_data/
+opt/palss/**/volumes/
+opt/palss/**/*.log
