@@ -270,6 +270,8 @@ begin
   end if;
 end $$;
 
+```
+
 最後のチェック（Phase A 合格判定）
 
 以下をRunし、数値が期待どおりなら Phase Bへ進む。
@@ -311,3 +313,4 @@ stage：lead=2、ai-url-issued=1
 client_events：payload_null=0 / created_at_null=0 / actor_id_null=0
 
 → Phase A は Go（合格）
+

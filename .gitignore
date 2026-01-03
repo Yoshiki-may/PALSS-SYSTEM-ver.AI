@@ -13,6 +13,21 @@ coverage/
 *.pem
 *.key
 
+# Node / Frontend build artifacts
+node_modules/
+build/
+dist/
+.vite/
+coverage/
+*.log
+
+# Secrets / keys (絶対Gitに入れない)
+.env
+.env.*
+!**/.env.example
+*.pem
+*.key
+
 # Python
 __pycache__/
 *.pyc

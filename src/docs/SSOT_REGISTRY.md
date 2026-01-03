@@ -84,6 +84,13 @@ Const: CLIENT_EVENT_TYPE (kebab fixed)
 
 ---
 
+## 1.5 AIヒアリング公開導線（E2E）
+- Sales が AI URL を発行 → `/hearing?token=...` を送付
+- クライアントが要望を入力 → Edge Function が token を検証し1回のみ保存
+- `client_ai_submissions` に保存し、`client_events` に `hearing-completed` を append
+
+---
+
 ## 2) ABC SSOT (Persisted / Branching Enums) — CONFIRMED
 ### 2.1 Member Role (SSOT)
 Persisted in: Member.role (palss_members / palss_roles配下)

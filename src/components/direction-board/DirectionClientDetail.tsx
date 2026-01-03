@@ -55,6 +55,7 @@ import { getClientById, ClientData } from '../../utils/clientData';
 import { getClientComments, addComment } from '../../utils/commentData';
 import { getCurrentAuthUser } from '../../utils/auth';
 import { getClientContract, addContract, updateContract, Contract } from '../../utils/contractData';
+import { issueAiPortalUrl } from '../../utils/issueAiPortalUrl';
 import { ContractModal } from '../ContractModal';
 import { AIAnalysisTab } from '../client-detail/AIAnalysisTab';
 import { MEMBER_ROLE } from '../../core/shared/domain/constants/memberRole';
@@ -331,14 +332,18 @@ export function DirectionClientDetail({ clientId, onBack, onNavigate }: Directio
     { id: 'assets' as TabType, label: '素材共有', icon: Share2 }
   ];
 
-  const handleGenerateAIUrl = () => {
+  const handleGenerateAIUrl = async () => {
     // ✅ Step 3: Fallback削除
     // clientIdが存在しない場合は空文字列を使用（URL生成を無効化）
     if (!clientId) return;
     
-    const baseUrl = window.location.origin;
-    const url = `${baseUrl}/hearing?clientId=${clientId}`;
-    setGeneratedUrl(url);
+    try {
+      const result = await issueAiPortalUrl(clientId, 'issue');
+      setGeneratedUrl(result.url);
+    } catch (error) {
+      console.error('[DirectionClientDetail] Failed to issue AI URL:', error);
+      alert('AI URLの発行に失敗しました。再度お試しください。');
+    }
   };
 
   const handleCopyUrl = async () => {

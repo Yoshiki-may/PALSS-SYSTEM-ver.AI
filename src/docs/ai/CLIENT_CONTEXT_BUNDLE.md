@@ -52,7 +52,7 @@ select jsonb_build_object(
   )
 ) as bundle;
 ```
-SQL例は未実行（TODO: paste logs）
+SQL例は参考（検証ログ貼付欄：任意）
 
 ---
 

@@ -91,6 +91,7 @@ import { Settings } from './components/Settings';
 import { PALSSChat } from './components/PALSSChat';
 import { ToastContainer } from './components/ui/Toast';
 import { PalssAiSystem } from './components/PalssAiSystem';
+import { PALSSChatClientPage } from './components/PALSSChatClientPage';
 import { resetAppState } from './utils/appState';
 import { PageErrorBoundary } from './components/PageErrorBoundary';
 import { ensureCacheVersion } from './utils/cacheVersion';
@@ -394,6 +395,11 @@ export default function App() {
   }, []);
 
   // Show landing page if not logged in
+  const normalizedPath = window.location.pathname.replace(/\/+$/, '');
+  if (normalizedPath === '/hearing') {
+    return <PALSSChatClientPage />;
+  }
+
   if (!isLoggedIn) {
     return <LandingPage 
       onLogin={(selectedRole?: string) => {

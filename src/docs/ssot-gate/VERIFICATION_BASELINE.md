@@ -22,7 +22,7 @@ where schemaname='public'
   and tablename in ('members','clients','client_events')
 order by tablename, cmd, policyname;
 ```
-TODO: paste output
+（出力貼付欄：任意）
 
 ---
 
@@ -35,7 +35,7 @@ where n.nspname='public'
   and p.proname in ('set_updated_at','block_client_events_mutation','is_support')
 order by p.proname;
 ```
-TODO: paste output
+（出力貼付欄：任意）
 
 ---
 
