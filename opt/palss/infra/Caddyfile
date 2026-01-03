@@ -1,0 +1,14 @@
+{
+  email admin@${YOUR_DOMAIN}
+  # TODO: Set a real admin email for ACME notifications.
+}
+
+n8n.${YOUR_DOMAIN} {
+  encode gzip
+  reverse_proxy n8n:5678
+}
+
+mcp.${YOUR_DOMAIN} {
+  encode gzip
+  reverse_proxy mcp:8000
+}
