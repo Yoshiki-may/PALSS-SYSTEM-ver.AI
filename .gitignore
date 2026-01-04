@@ -63,3 +63,4 @@ opt/palss/**/pgdata/
 opt/palss/**/n8n_data/
 opt/palss/**/volumes/
 opt/palss/**/*.log
+.env.local
