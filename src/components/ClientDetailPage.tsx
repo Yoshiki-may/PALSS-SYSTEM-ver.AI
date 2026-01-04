@@ -307,6 +307,7 @@ export function ClientDetailPage({ clientId, fromScope = 'mine', onGenerateAIUrl
         {/* AIUrlSection Component (改善案 #5 含む) */}
         <AIUrlSection
           clientId={clientId}
+          clientStage={pipelineStage}
           onGenerateAIUrl={onGenerateAIUrl}
         />
 

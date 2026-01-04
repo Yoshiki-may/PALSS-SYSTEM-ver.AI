@@ -88,6 +88,8 @@ Const: CLIENT_EVENT_TYPE (kebab fixed)
 - Sales が AI URL を発行 → `/hearing?token=...` を送付
 - クライアントが要望を入力 → Edge Function が token を検証し1回のみ保存
 - `client_ai_submissions` に保存し、`client_events` に `hearing-completed` を append
+- 状態遷移: `clients.stage` を `ai-url-issued` → `hearing-completed` に更新（stage-changedを記録）
+- 既存データは backfill SQL で `clients.stage` を揃える（監査は任意）
 
 ---
 
