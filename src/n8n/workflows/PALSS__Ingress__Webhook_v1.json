@@ -1,0 +1,299 @@
+﻿{
+  "name": "PALSS__Ingress__Webhook_v1",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "palss",
+        "responseMode": "responseNode"
+      },
+      "id": "1",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        -780,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst headers = $json.headers || {};\nconst body = $json.body ?? $json;\nconst request_id = body.request_id || body.requestId || (crypto.randomUUID ? crypto.randomUUID() : crypto.randomBytes(16).toString('hex'));\nconst token = body.token;\nconst provided = headers['x-palss-secret'] || headers['X-PALSS-SECRET'] || '';\nconst expected = process.env.PALSS_WEBHOOK_SECRET || '';\nconst ts = new Date().toISOString();\nif (!token) {\n  return [{ json: { ok: false, status: 400, request_id, error: { code: 'BAD_REQUEST', message: 'token is required' }, ts } }];\n}\nif (!provided || !expected || String(provided) !== String(expected)) {\n  return [{ json: { ok: false, status: 401, request_id, error: { code: 'UNAUTHORIZED', message: 'invalid secret' }, ts } }];\n}\nreturn [{ json: { ok: true, status: 200, request_id, payload: body, ts } }];"
+      },
+      "id": "2",
+      "name": "Validate+Auth",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 1,
+      "position": [
+        -560,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{$json.ok}}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "3",
+      "name": "Is Valid",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        -340,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{$json}}",
+        "responseCode": "={{$json.status}}"
+      },
+      "id": "4",
+      "name": "Respond Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        -120,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "errorMessage": "={{$json.error?.message || 'Workflow failed'}}"
+      },
+      "id": "5",
+      "name": "Stop and Error",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        100,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{$env.PALSS_MCP_URL || 'http://mcp:8000/api/palss/handle'}}",
+        "method": "POST",
+        "jsonParameters": true,
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Internal-Token",
+              "value": "={{$env.PALSS_MCP_INTERNAL_TOKEN}}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParametersJson": "={{$node[\"Validate+Auth\"].json.payload}}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "6",
+      "name": "MCP Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        -120,
+        -160
+      ],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const ts = new Date().toISOString();\nconst request_id = $node['Validate+Auth'].json.request_id;\nconst statusCode = $json.statusCode;\nconst hasError = Boolean($json.error);\nconst ok = Boolean(statusCode && statusCode >= 200 && statusCode < 300 && !hasError);\nif (!ok) {\n  return [{ json: { ok: false, status: 502, request_id, error: { code: 'BAD_GATEWAY', message: 'MCP request failed' }, ts } }];\n}\nreturn [{ json: { ok: true, status: 200, request_id, upstream: 'mcp', ts } }];"
+      },
+      "id": "7",
+      "name": "Format MCP Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 1,
+      "position": [
+        120,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{$json.ok}}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "8",
+      "name": "MCP OK",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        340,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{$json}}",
+        "responseCode": "={{$json.status}}"
+      },
+      "id": "9",
+      "name": "Respond Success",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        560,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{$json}}",
+        "responseCode": "={{$json.status}}"
+      },
+      "id": "10",
+      "name": "Respond MCP Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        560,
+        -60
+      ]
+    },
+    {
+      "parameters": {
+        "errorMessage": "={{$json.error?.message || 'Upstream error'}}"
+      },
+      "id": "11",
+      "name": "Stop and Error (MCP)",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        780,
+        -60
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate+Auth",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate+Auth": {
+      "main": [
+        [
+          {
+            "node": "Is Valid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Valid": {
+      "main": [
+        [
+          {
+            "node": "MCP Request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond Error": {
+      "main": [
+        [
+          {
+            "node": "Stop and Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MCP Request": {
+      "main": [
+        [
+          {
+            "node": "Format MCP Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format MCP Result": {
+      "main": [
+        [
+          {
+            "node": "MCP OK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MCP OK": {
+      "main": [
+        [
+          {
+            "node": "Respond Success",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond MCP Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond MCP Error": {
+      "main": [
+        [
+          {
+            "node": "Stop and Error (MCP)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false
+}
