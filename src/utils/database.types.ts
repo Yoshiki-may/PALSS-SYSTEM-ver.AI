@@ -13,6 +13,8 @@ export type Database = {
           email: string;
           name?: string | null;
           display_name?: string | null;
+          must_change_password?: boolean | null;
+          profile_completed_at?: string | null;
           role: string;
           org_id: string;
           client_id?: string | null;
@@ -26,6 +28,8 @@ export type Database = {
           email: string;
           name?: string | null;
           display_name?: string | null;
+          must_change_password?: boolean | null;
+          profile_completed_at?: string | null;
           role: string;
           org_id: string;
           client_id?: string | null;
@@ -39,6 +43,8 @@ export type Database = {
           email?: string;
           name?: string | null;
           display_name?: string | null;
+          must_change_password?: boolean | null;
+          profile_completed_at?: string | null;
           role?: string;
           org_id?: string;
           client_id?: string | null;

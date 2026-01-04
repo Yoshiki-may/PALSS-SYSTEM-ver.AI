@@ -9,6 +9,8 @@ export interface User {
   email: string;
   avatar?: string;
   department?: string;
+  orgId?: string;
+  clientId?: string | null;
   linkedClientId?: string | null; // RM-012: CLIENT roleの場合のみ使用（OWNERSHIP_MODEL準拠）
 }
 

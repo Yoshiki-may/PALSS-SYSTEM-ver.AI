@@ -2,6 +2,7 @@ import { Bell, Search, User, Settings, LogOut, ChevronDown, Check, Trash2, X } f
 import { useState, useEffect, useRef } from 'react';
 import { storage, STORAGE_KEYS } from '../utils/storage';
 import { getCurrentUser } from '../utils/mockDatabase';
+import { formatDisplayName } from '../utils/userProfile';
 import { 
   getAllNotifications, 
   markNotificationAsRead, 
@@ -16,11 +17,12 @@ interface HeaderProps {
   onBoardChange: (board: string) => void;
   theme?: 'light' | 'dark' | 'feminine' | 'palss';
   onSettingsClick?: () => void;
+  onProfileClick?: () => void;
   onLogout?: () => void;
   userRole?: 'sales' | 'direction' | 'editor' | 'creator' | 'support' | 'client';
 }
 
-export function Header({ currentBoard, onBoardChange, theme = 'dark', onSettingsClick, onLogout, userRole }: HeaderProps) {
+export function Header({ currentBoard, onBoardChange, theme = 'dark', onSettingsClick, onProfileClick, onLogout, userRole }: HeaderProps) {
   const [showNotifications, setShowNotifications] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showSearch, setShowSearch] = useState(false);
@@ -185,14 +187,16 @@ export function Header({ currentBoard, onBoardChange, theme = 'dark', onSettings
 
   // Get user profile from storage
   const currentUser = getCurrentUser();
-  const userName = currentUser?.name || 'Tanaka Taro';
-  const userEmail = currentUser?.email || 'tanaka.taro@palss.com';
+  const userEmail = currentUser?.email || '';
+  const userName = currentUser
+    ? formatDisplayName(currentUser.name, currentUser.email)
+    : '';
   const userInitials = userName
     .split(' ')
+    .filter(Boolean)
     .map(n => n.charAt(0))
     .join('')
-    .toUpperCase()
-    .slice(0, 2);
+    .slice(0, 2) || userName.slice(0, 2) || '--';
 
   return (
     <header className="bg-sidebar border-b border-sidebar-border h-16 flex items-center px-6 fixed top-0 left-0 right-0 z-50">
@@ -411,7 +415,7 @@ export function Header({ currentBoard, onBoardChange, theme = 'dark', onSettings
                   <button
                     onClick={() => {
                       setShowUserMenu(false);
-                      // Navigate to profile
+                      onProfileClick?.();
                     }}
                     className="w-full px-4 py-2 text-left text-sm text-card-foreground hover:bg-accent transition-colors flex items-center gap-3"
                   >

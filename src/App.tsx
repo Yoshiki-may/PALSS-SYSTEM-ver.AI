@@ -10,7 +10,7 @@ import { initializeOnce } from './utils/seedInitializer';
 import { LandingPage } from './components/LandingPage';
 import { getCurrentAuthUser, initializeAuthListener, onAuthStateChange, signOut } from './utils/auth';
 import { getCurrentUser } from './utils/mockDatabase';
-import { clearProfileFromAppState, resolveMemberContext, syncProfileToAppState } from './utils/userProfile';
+import { clearProfileFromAppState, isOnboardingRequired, resolveMemberContext, syncProfileToAppState, syncTeamMembersFromSupabase, type UserProfile } from './utils/userProfile';
 import { getDataMode } from './utils/supabase';
 import { traceWiring } from './modules/debug/wiringTrace';
 import { startAutoPull, stopAutoPull } from './utils/autoPull';
@@ -92,6 +92,8 @@ import { PALSSChat } from './components/PALSSChat';
 import { ToastContainer } from './components/ui/Toast';
 import { PalssAiSystem } from './components/PalssAiSystem';
 import { PALSSChatClientPage } from './components/PALSSChatClientPage';
+import { OnboardingPage } from './components/OnboardingPage';
+import { ProfilePage } from './components/ProfilePage';
 import { resetAppState } from './utils/appState';
 import { PageErrorBoundary } from './components/PageErrorBoundary';
 import { ensureCacheVersion } from './utils/cacheVersion';
@@ -107,6 +109,8 @@ export default function App() {
   const [isMinimized, setIsMinimized] = useState(false);
   const [memberStatus, setMemberStatus] = useState<'idle' | 'loading' | 'ready' | 'missing' | 'error'>('idle');
   const [memberIssues, setMemberIssues] = useState<string[]>([]);
+  const [currentMemberProfile, setCurrentMemberProfile] = useState<UserProfile | null>(null);
+  const [currentPath, setCurrentPath] = useState(() => window.location.pathname);
   
   // ✅ Step 2: clientId State統一 - 6種類のstateを1つに集約
   // 削除: selectedAIClientId, selectedDirectionClientId, selectedSalesClientId, aiSystemClientId, aiOutputClientId
@@ -281,8 +285,10 @@ export default function App() {
         if (resolved.status === 'ready' && resolved.profile) {
           syncProfileToAppState(resolved.profile);
           applyUserRole(resolved.profile.role);
+          setCurrentMemberProfile(resolved.profile);
           setMemberIssues([]);
           setMemberStatus('ready');
+          syncTeamMembersFromSupabase(resolved.profile.orgId);
           startAutoPull();
           return;
         }
@@ -291,6 +297,7 @@ export default function App() {
           console.warn('[AUTH] member profile unresolved for user', authState.user.id, resolved);
         }
         clearProfileFromAppState();
+        setCurrentMemberProfile(null);
         stopAutoPull();
         setMemberIssues(resolved.issues || (resolved.error ? [resolved.error] : []));
         setMemberStatus(resolved.status);
@@ -300,6 +307,7 @@ export default function App() {
       clearProfileFromAppState();
       setIsLoggedIn(false);
       setIsClientRegistered(false);
+      setCurrentMemberProfile(null);
       setMemberStatus('idle');
       setMemberIssues([]);
       stopAutoPull();
@@ -395,7 +403,27 @@ export default function App() {
   }, []);
 
   // Show landing page if not logged in
-  const normalizedPath = window.location.pathname.replace(/\/+$/, '');
+  useEffect(() => {
+    const handlePopState = () => {
+      setCurrentPath(window.location.pathname);
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const normalizedPath = currentPath.replace(/\/+$/, '');
+  const onboardingRequired = !!(dataMode === 'supabase' && currentMemberProfile && isOnboardingRequired(currentMemberProfile));
+
+  useEffect(() => {
+    if (!onboardingRequired) {
+      return;
+    }
+    if (normalizedPath !== '/onboarding') {
+      window.history.replaceState({}, '', '/onboarding');
+      setCurrentPath('/onboarding');
+    }
+  }, [onboardingRequired, normalizedPath]);
+
   if (normalizedPath === '/hearing') {
     return <PALSSChatClientPage />;
   }
@@ -416,11 +444,41 @@ export default function App() {
     />;
   }
 
+  if (dataMode === 'supabase' && onboardingRequired && currentMemberProfile) {
+    return (
+      <OnboardingPage
+        onCompleted={(profile) => {
+          setCurrentMemberProfile(profile);
+          syncTeamMembersFromSupabase(profile.orgId);
+          window.history.replaceState({}, '', '/');
+          setCurrentPath('/');
+        }}
+      />
+    );
+  }
+
+  if (normalizedPath === '/profile' && currentMemberProfile) {
+    return (
+      <ProfilePage
+        profile={currentMemberProfile}
+        onUpdated={(profile) => {
+          setCurrentMemberProfile(profile);
+          syncTeamMembersFromSupabase(profile.orgId);
+        }}
+        onBack={() => {
+          window.history.pushState({}, '', '/');
+          setCurrentPath('/');
+        }}
+      />
+    );
+  }
+
   // Show client registration if logged in but not registered (for client users)
   if (dataMode === 'supabase' && isLoggedIn && memberStatus !== 'ready') {
     const message = memberStatus === 'loading'
       ? 'メンバー情報を確認中です。しばらくお待ちください。'
       : 'メンバー情報が見つかりません。membersテーブルを確認してください。';
+    // NOTE: rpc_ensure_member_profile が整備されたらここで自動修復を試す余地あり。
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-6">
         <div className="bg-card rounded-2xl border border-border p-8 max-w-lg w-full">
@@ -430,6 +488,17 @@ export default function App() {
               {memberIssues.join(' / ')}
             </div>
           )}
+          <div className="mt-6 space-y-2">
+            <button
+              onClick={() => window.location.reload()}
+              className="w-full rounded-lg border border-border bg-background px-4 py-2 text-sm text-foreground hover:bg-accent"
+            >
+              再読み込み
+            </button>
+            <p className="text-xs text-muted-foreground">
+              解消しない場合は管理者にご連絡ください。
+            </p>
+          </div>
         </div>
       </div>
     );
@@ -971,6 +1040,9 @@ export default function App() {
     setUserRole('sales');
     setMemberStatus('idle');
     setMemberIssues([]);
+    setCurrentMemberProfile(null);
+    window.history.replaceState({}, '', '/');
+    setCurrentPath('/');
     traceWiring('logout.done', { mode: dataMode });
   };
 
@@ -983,6 +1055,10 @@ export default function App() {
           theme={theme}
           userRole={userRole}
           onSettingsClick={() => setCurrentView('settings-appearance')}
+          onProfileClick={() => {
+            window.history.pushState({}, '', '/profile');
+            setCurrentPath('/profile');
+          }}
           onLogout={handleLogout}
         />
       )}

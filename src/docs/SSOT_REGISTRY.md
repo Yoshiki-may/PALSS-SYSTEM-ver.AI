@@ -90,6 +90,26 @@ Const: CLIENT_EVENT_TYPE (kebab fixed)
 - `client_ai_submissions` に保存し、`client_events` に `hearing-completed` を append
 - 状態遷移: `clients.stage` を `ai-url-issued` → `hearing-completed` に更新（stage-changedを記録）
 - 既存データは backfill SQL で `clients.stage` を揃える（監査は任意）
+- Done条件: portal消費(1回) / submissions保存 / events append / clients.stage更新
+
+---
+
+## 1.6 Member Onboarding / Profile（E2E）
+- 初回ログイン時は必ず `/onboarding` へ遷移（display_name 空 / must_change_password=true / profile_completed_at=NULL）
+- Onboarding で display_name とパスワード変更を完了
+- 以後 `/profile` から display_name を変更可能（SSOTは public.members.display_name）
+
+検証SQL（例）:
+```sql
+select id, email, display_name, must_change_password, profile_completed_at
+from public.members
+where id = auth.uid() or auth_uid = auth.uid();
+```
+
+Done条件:
+- display_name が設定済み
+- must_change_password = false
+- profile_completed_at がNULLでない
 
 ---
 
