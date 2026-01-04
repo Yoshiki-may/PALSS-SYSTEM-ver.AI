@@ -1,7 +1,17 @@
 # Reports-plan6_0103
 
+SSOT（対象環境）
+- Repo root: C:\Users\brain\Documents\PALSS-SYSTEM2
+- Branch: chore/backup
+- EC2: Palss-server（Amazon Linux 2023）
+- Instance ID: i-059c8de93b970739d
+- EIP: 3.114.125.86
+- Infra path: /opt/palss/infra
+- docker compose 稼働: caddy / n8n / mcp / postgres
+- n8n 暫定URL: https://n8n.3.114.125.86.nip.io
+
 1. 今日やったこと（1段落）
-MCP本体（FastAPI）を実運用構成へ置き換え、GET /health と POST /api/palss/handle を通し、X-Internal-Token 認証で 401→（初回はテーブル無しで500）→テーブル作成→成功→selectで確認、の正しい進捗に沿って動作確認まで実施した。
+MCP本体（FastAPI）を実運用構成へ置き換え、GET /health と POST /api/palss/handle を通し、X-Internal-Token 認証で 401→（初回はテーブル無しで500）→テーブル作成→成功→selectで確認、の正しい進捗に沿って動作確認まで実施しました。
 
 2. 実施記録（時系列：コマンド→結果→ログ要点）
 前提：EC2 (Palss-server / Amazon Linux 2023) / /opt/palss/infra
@@ -36,7 +46,7 @@ curl -i -X POST http://127.0.0.1:8000/api/palss/handle \
 TOKEN=$(grep -E '^MCP_INTERNAL_TOKEN=' /opt/palss/infra/.env | cut -d= -f2-)
 ```
 結果：
-- トークン値は表示しない（<REDACTED>）
+- トークン値は表示しません（<REDACTED>）
 
 トークンあり（初回は500でもOK、テーブル作成後は成功）
 ```bash
@@ -72,9 +82,15 @@ PY'
 - INTERNAL_TOKEN length: <REDACTED>
 
 3. 変更点（実装/設定：何をどう変えたか）
-- MCPをダミーから本実装へ置換し、GET /health と POST /api/palss/handle を有効化。
-- 認証ヘッダ X-Internal-Token を必須化し、infra/.env の MCP_INTERNAL_TOKEN を MCPコンテナ内の INTERNAL_TOKEN に渡す構成に変更。
-- Supabaseへの insert を public.events に行うよう実装。
+- MCPをダミーから本実装へ置換し、GET /health と POST /api/palss/handle を有効化しました。
+- 認証ヘッダ X-Internal-Token を必須化し、infra/.env の MCP_INTERNAL_TOKEN を MCPコンテナ内の INTERNAL_TOKEN に渡す構成へ変更しました。
+- Supabaseへの insert を public.events に行うよう実装しました。
+- 変更・確認したファイル/パス：
+  - /opt/palss/mcp/app/main.py
+  - /opt/palss/mcp/requirements.txt
+  - /opt/palss/mcp/Dockerfile
+  - /opt/palss/infra/docker-compose.yml（mcpを build: ../mcp）
+  - /opt/palss/infra/.env（追記のみ。値は書かない）
 
 4. 動作確認（必ず200/401/500/成功の期待値を書く）
 - GET /health → 200 OK
@@ -123,7 +139,6 @@ curl -i -X POST http://127.0.0.1:8000/api/palss/handle \
 7. Doneチェック（チェックボックス形式）
 - [ ] GET /health が 200 OK
 - [ ] POST /api/palss/handle（トークン無し）が 401
-- [ ] POST /api/palss/handle（トークンあり・初回）が 500（public.events 未作成）
 - [ ] public.events 作成後に POST /api/palss/handle が 200
 - [ ] select * from public.events で挿入確認
 
@@ -148,3 +163,6 @@ Secretsマスキング
 - SUPABASE_URL: <REDACTED>
 - SUPABASE_SERVICE_ROLE_KEY: <REDACTED>
 - MCP_INTERNAL_TOKEN: <REDACTED>
+
+仕上げの追記（次のアクション）
+n8nからの呼び出しは本レポート時点では未実施（curlで疑似）です。次のアクションとして、n8n の HTTP Request から http://mcp:8000/api/palss/handle を X-Internal-Token 付きで呼ぶことを実施してください。
