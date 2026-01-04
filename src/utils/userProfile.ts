@@ -52,6 +52,9 @@ export const formatDisplayName = (displayName: string | null | undefined, email:
 
 export const isOnboardingRequired = (profile: UserProfile): boolean => {
   const displayNameMissing = !profile.displayName || profile.displayName.trim().length === 0;
+  if (!displayNameMissing && profile.profileCompletedAt) {
+    return false;
+  }
   return displayNameMissing || !!profile.mustChangePassword || !profile.profileCompletedAt;
 };
 
@@ -67,14 +70,14 @@ export async function getUserProfileByAuthUid(authUid: string): Promise<UserProf
     const { data, error } = await supabase
       .from('members')
       .select('*')
-      .eq('auth_uid', authUid)
+      .eq('id', authUid)
       .maybeSingle();
     
     if (!data) {
       const fallback = await supabase
         .from('members')
         .select('*')
-        .eq('id', authUid)
+        .eq('auth_uid', authUid)
         .maybeSingle();
 
       if (!fallback.data) {

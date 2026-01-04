@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { getCurrentAuthUser } from '../utils/auth';
 import { getSupabaseClient } from '../utils/supabase';
+import { toast } from './ui/Toast';
 import { updateMemberProfile, syncProfileToAppState, type UserProfile } from '../utils/userProfile';
 
 interface OnboardingPageProps {
@@ -13,6 +14,8 @@ export function OnboardingPage({ onCompleted }: OnboardingPageProps) {
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [showResetOption, setShowResetOption] = useState(false);
+  const [isSendingReset, setIsSendingReset] = useState(false);
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -51,6 +54,7 @@ export function OnboardingPage({ onCompleted }: OnboardingPageProps) {
       const passwordResult = await supabase.auth.updateUser({ password });
       if (passwordResult.error) {
         setError(passwordResult.error.message);
+        setShowResetOption(true);
         return;
       }
 
@@ -69,8 +73,39 @@ export function OnboardingPage({ onCompleted }: OnboardingPageProps) {
       onCompleted(profileResult.profile);
     } catch (err: any) {
       setError(err?.message || 'オンボーディングに失敗しました。');
+      setShowResetOption(true);
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handleSendReset = async () => {
+    const authUser = getCurrentAuthUser();
+    if (!authUser?.email) {
+      setError('メールアドレスが取得できません。管理者にご連絡ください。');
+      return;
+    }
+
+    const supabase = getSupabaseClient();
+    if (!supabase) {
+      setError('Supabaseが設定されていません。');
+      return;
+    }
+
+    setIsSendingReset(true);
+    setError(null);
+    try {
+      const redirectTo = `${window.location.origin}/auth/callback`;
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(authUser.email, { redirectTo });
+      if (resetError) {
+        setError(resetError.message);
+        return;
+      }
+      toast.success('パスワード設定メールを送信しました。');
+    } catch (err: any) {
+      setError(err?.message || 'パスワード設定メールの送信に失敗しました。');
+    } finally {
+      setIsSendingReset(false);
     }
   };
 
@@ -110,6 +145,16 @@ export function OnboardingPage({ onCompleted }: OnboardingPageProps) {
             />
           </div>
           {error && <div className="text-sm text-destructive">{error}</div>}
+          {showResetOption && (
+            <button
+              type="button"
+              onClick={handleSendReset}
+              disabled={isSendingReset}
+              className="w-full rounded-lg border border-border bg-background py-2 text-sm text-foreground hover:bg-accent disabled:opacity-60"
+            >
+              {isSendingReset ? '送信中...' : 'パスワード設定メールを送る（Reset）'}
+            </button>
+          )}
           <button
             type="submit"
             disabled={isSaving}

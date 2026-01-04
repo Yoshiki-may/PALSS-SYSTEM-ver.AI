@@ -16,6 +16,7 @@ export interface User {
 
 export interface Client {
   id: string;
+  orgId?: string;
   name: string;
   company: string;
   status: 'active' | 'inactive' | 'pending';
@@ -27,6 +28,9 @@ export interface Client {
   budget?: number;
   nextMeeting?: string;
   notes?: string;
+  salesRepId?: string;
+  directionRepId?: string;
+  supportRepId?: string;
 }
 
 export interface Contract {
@@ -136,13 +140,50 @@ export function initializeMockDatabase() {
   }
 }
 
-// Get current logged in user
+// COPY THIS（Target: src/utils/mockDatabase.ts）
+// 既存の getCurrentUser / setCurrentUser を丸ごと置換
+
+const PALSS_CURRENT_USER_KEY = 'palss_current_user';
+const LEGACY_CURRENT_USER_KEY = 'current_user'; // 念のため
+
+// Get current logged in user（SSOT: Supabase mode -> palss_current_user）
 export function getCurrentUser(): User | null {
+  // 1) Supabaseモードの正本（localStorage）
+  if (typeof localStorage !== 'undefined') {
+    const raw = localStorage.getItem(PALSS_CURRENT_USER_KEY);
+    if (raw) {
+      try {
+        return JSON.parse(raw) as User;
+      } catch (e) {
+        console.warn('[mockDatabase] Failed to parse palss_current_user', e);
+      }
+    }
+
+    // 2) レガシー（存在する環境だけ）
+    const legacy = localStorage.getItem(LEGACY_CURRENT_USER_KEY);
+    if (legacy) {
+      try {
+        return JSON.parse(legacy) as User;
+      } catch (e) {
+        console.warn('[mockDatabase] Failed to parse current_user', e);
+      }
+    }
+  }
+
+  // 3) mock/既存ストレージ（フォールバック）
   return storage.get<User>(STORAGE_KEYS.CURRENT_USER);
 }
 
-// Set current logged in user
+// Set current logged in user（Supabaseとmockの両方を更新して互換維持）
 export function setCurrentUser(user: User): boolean {
+  // Supabaseモードの正本（localStorage）
+  if (typeof localStorage !== 'undefined') {
+    localStorage.setItem(PALSS_CURRENT_USER_KEY, JSON.stringify(user));
+    // legacyは混乱の元なので基本は書かない（必要ならコメント外す）
+    // localStorage.setItem(LEGACY_CURRENT_USER_KEY, JSON.stringify(user));
+  }
+
+  // mock/既存ストレージも更新（互換）
   return storage.set(STORAGE_KEYS.CURRENT_USER, user);
 }
 

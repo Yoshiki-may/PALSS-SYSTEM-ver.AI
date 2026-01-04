@@ -234,10 +234,14 @@ const mapRepoClientToDBClient = (client: any): Client => {
 
   return {
     id: client.id,
+    orgId: client.orgId || client.org_id,
     name: contactName,
     company,
     status,
     assignedTo: client.assignedTo || client.salesRepId || client.sales_rep_id || 'unknown',
+    salesRepId: client.salesRepId || client.sales_rep_id,
+    directionRepId: client.directionRepId || client.direction_rep_id,
+    supportRepId: client.supportRepId || client.support_rep_id,
     createdAt: client.createdAt || client.created_at || new Date().toISOString(),
     updatedAt: client.updatedAt || client.updated_at || new Date().toISOString(),
     createdBy: client.createdBy || client.salesRepId || client.sales_rep_id || 'unknown',
@@ -334,10 +338,14 @@ const normalizeClientRecord = (raw: Partial<Client> & Record<string, any>): Clie
 
   return {
     id,
+    orgId: typeof raw.orgId === 'string' ? raw.orgId : typeof raw.org_id === 'string' ? raw.org_id : undefined,
     name,
     company,
     status: normalizeStatus(raw.status),
     assignedTo: typeof raw.assignedTo === 'string' ? raw.assignedTo : typeof raw.assigned_to === 'string' ? raw.assigned_to : 'unknown',
+    salesRepId: typeof raw.salesRepId === 'string' ? raw.salesRepId : typeof raw.sales_rep_id === 'string' ? raw.sales_rep_id : undefined,
+    directionRepId: typeof raw.directionRepId === 'string' ? raw.directionRepId : typeof raw.direction_rep_id === 'string' ? raw.direction_rep_id : undefined,
+    supportRepId: typeof raw.supportRepId === 'string' ? raw.supportRepId : typeof raw.support_rep_id === 'string' ? raw.support_rep_id : undefined,
     createdAt,
     updatedAt,
     createdBy: typeof raw.createdBy === 'string' ? raw.createdBy : typeof raw.created_by === 'string' ? raw.created_by : 'unknown',
@@ -495,9 +503,9 @@ function convertDBClientToClientData(dbClient: Client): ClientData {
     createdBy: dbClient.createdBy,
     createdAt: dbClient.createdAt,
     // 担当者情報
-    salesRepId: dbClient.assignedTo, // デフォルトはassignedTo
-    directionRepId: undefined,
-    supportRepId: undefined,
+    salesRepId: dbClient.salesRepId || dbClient.assignedTo, // デフォルトはassignedTo
+    directionRepId: dbClient.directionRepId,
+    supportRepId: dbClient.supportRepId,
     kpi: {
       followers: { current: 0, change: 0, target: 10000 },
       engagement: { current: 0, change: 0, target: 5.0 },
@@ -544,6 +552,14 @@ export const getAllClients = (): ClientData[] => {
   const clientsWithReps = dynamicClients.map(client => {
     const clientReps = repsData[client.id];
     if (clientReps) {
+      if (isSupabaseAvailable()) {
+        return {
+          ...client,
+          salesRepId: client.salesRepId || clientReps.salesRepId,
+          directionRepId: client.directionRepId || clientReps.directionRepId,
+          supportRepId: client.supportRepId || clientReps.supportRepId
+        };
+      }
       return {
         ...client,
         salesRepId: clientReps.salesRepId || client.salesRepId,

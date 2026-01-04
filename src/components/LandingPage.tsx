@@ -15,6 +15,7 @@ export function LandingPage({ onLogin, theme }: LandingPageProps) {
   const dataMode = getDataMode();
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [showDevAccountModal, setShowDevAccountModal] = useState(false);
+  const showLoginNotice = window.location.pathname.replace(/\/+$/, '') === '/login';
 
   // Initialize mock database on component mount
   useEffect(() => {
@@ -82,6 +83,11 @@ export function LandingPage({ onLogin, theme }: LandingPageProps) {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
             </svg>
           </button>
+          {showLoginNotice && (
+            <p className="text-sm text-[#6b7280] dark:text-[#9ca3af] mb-12">
+              ログインが必要です。招待承諾やパスワード設定の完了後、こちらからログインしてください。
+            </p>
+          )}
 
           {/* Feature Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-700 delay-400">

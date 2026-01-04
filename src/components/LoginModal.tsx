@@ -28,9 +28,7 @@ export function LoginModal({ isOpen, onClose, onLoginSuccess }: LoginModalProps)
     'newuser@palss.com': { hasPassword: false },
     'admin@palss.com': { hasPassword: true, password: 'admin123' },
   };
-  const isSupabaseEnabled =
-    getCurrentDataMode() === 'supabase' ||
-    (!!import.meta.env.VITE_SUPABASE_URL && !!import.meta.env.VITE_SUPABASE_ANON_KEY);
+  const isSupabaseEnabled = getCurrentDataMode() === 'supabase';
 
   const handleEmailSubmit = (e: React.FormEvent) => {
     e.preventDefault();

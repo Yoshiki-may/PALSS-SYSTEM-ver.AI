@@ -33,9 +33,11 @@ Last updated: 2025-12-31
 - 主な列: name, created_at, updated_at
 
 ### 2.2 public.members
-- 目的: 認可の正本（role/orgのSSOT）
+- 目的: 認可SSOT + 最小プロフィールSSOT（role/org + display_name 等）
 - 主キー: id
-- 主な列: org_id, role, email, auth_uid, created_at, updated_at
+- 主な列: org_id, role, email, auth_uid, display_name, profile_completed_at, must_change_password, created_at, updated_at
+- 任意/派生: name（派生/任意）
+- client_id（必要に応じて）
 
 ### 2.3 public.clients
 - 目的: クライアント正本

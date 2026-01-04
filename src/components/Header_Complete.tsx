@@ -20,9 +20,11 @@ interface HeaderProps {
   onProfileClick?: () => void;
   onLogout?: () => void;
   userRole?: 'sales' | 'direction' | 'editor' | 'creator' | 'support' | 'client';
+  memberDisplayName?: string;
+  memberEmail?: string;
 }
 
-export function Header({ currentBoard, onBoardChange, theme = 'dark', onSettingsClick, onProfileClick, onLogout, userRole }: HeaderProps) {
+export function Header({ currentBoard, onBoardChange, theme = 'dark', onSettingsClick, onProfileClick, onLogout, userRole, memberDisplayName, memberEmail }: HeaderProps) {
   const [showNotifications, setShowNotifications] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showSearch, setShowSearch] = useState(false);
@@ -187,10 +189,12 @@ export function Header({ currentBoard, onBoardChange, theme = 'dark', onSettings
 
   // Get user profile from storage
   const currentUser = getCurrentUser();
-  const userEmail = currentUser?.email || '';
-  const userName = currentUser
-    ? formatDisplayName(currentUser.name, currentUser.email)
-    : '';
+  const fallbackEmail = currentUser?.email || '';
+  const fallbackName = currentUser?.name || '';
+  const userEmail = memberEmail || fallbackEmail;
+  const userName = (memberDisplayName || fallbackName).trim()
+    ? (memberDisplayName || fallbackName)
+    : (userEmail ? formatDisplayName(null, userEmail) : '--');
   const userInitials = userName
     .split(' ')
     .filter(Boolean)

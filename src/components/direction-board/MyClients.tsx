@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { getAllClients, ClientBasicInfo, getSalesActionTasks, getNextAction } from '../../utils/clientData';
 import { getCurrentUser } from '../../utils/mockDatabase';
+import { getDataMode } from '../../utils/supabase';
 
 interface MyClientsProps {
   onClientSelect?: (clientId: string) => void;
@@ -25,6 +26,7 @@ interface MyClientsProps {
 export function MyClients({ onClientSelect }: MyClientsProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterStatus, setFilterStatus] = useState<string>('all');
+  const dataMode = getDataMode();
   
   // 現在のユーザーを取得
   const currentUser = getCurrentUser();
@@ -32,6 +34,15 @@ export function MyClients({ onClientSelect }: MyClientsProps) {
   // 共通データから取得
   const allClients = getAllClients();
   
+// COPY THIS（MyClients.tsx：allClients の直後）
+const lsUserRaw = typeof localStorage !== 'undefined' ? localStorage.getItem('palss_current_user') : null;
+const lsUser = lsUserRaw ? JSON.parse(lsUserRaw) : null;
+
+console.info('[MyClients] currentUser(from getCurrentUser)', currentUser);
+console.info('[MyClients] currentUser(from localStorage)', lsUser);
+console.info('[MyClients] allClients[0].directionRepId', allClients?.[0]?.directionRepId);
+
+
   // 自分が担当しているクライアントのみをフィルタリング（createdByは除外）
   const mockClients = currentUser 
     ? allClients.filter(client => {
@@ -41,8 +52,8 @@ export function MyClients({ onClientSelect }: MyClientsProps) {
                           client.directionRepId === currentUser.id;
         
         // デバッグログ
-        if (isAssigned) {
-          console.log('[MyClients] 担当クライアント:', {
+        if (isAssigned && dataMode === 'supabase') {
+          console.info('[MyClients] SSOT filter match:', {
             clientName: client.name,
             assignedTo: client.assignedTo,
             salesRepId: client.salesRepId,
@@ -116,8 +127,13 @@ export function MyClients({ onClientSelect }: MyClientsProps) {
   ];
 
   // デバッグログ
-  console.log('[MyClients] 担当クライアント数:', mockClients.length);
-  console.log('[MyClients] 全クライアント数:', allClients.length);
+  if (dataMode === 'supabase') {
+    console.info('[MyClients] SSOT result:', {
+      repId: currentUser?.id,
+      assignedCount: mockClients.length,
+      totalCount: allClients.length
+    });
+  }
 
   // 緊急アクションを計算
   const urgentActions = mockClients

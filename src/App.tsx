@@ -11,10 +11,11 @@ import { LandingPage } from './components/LandingPage';
 import { getCurrentAuthUser, initializeAuthListener, onAuthStateChange, signOut } from './utils/auth';
 import { getCurrentUser } from './utils/mockDatabase';
 import { clearProfileFromAppState, isOnboardingRequired, resolveMemberContext, syncProfileToAppState, syncTeamMembersFromSupabase, type UserProfile } from './utils/userProfile';
-import { getDataMode } from './utils/supabase';
+import { getDataMode, getSupabaseClient } from './utils/supabase';
 import { traceWiring } from './modules/debug/wiringTrace';
 import { startAutoPull, stopAutoPull } from './utils/autoPull';
 import { getAutoPullState } from './utils/autoPullState';
+import { toast } from './components/ui/Toast';
 
 // Board components
 import { ControlBoardSidebar } from './components/control-board/ControlBoardSidebar';
@@ -111,6 +112,9 @@ export default function App() {
   const [memberIssues, setMemberIssues] = useState<string[]>([]);
   const [currentMemberProfile, setCurrentMemberProfile] = useState<UserProfile | null>(null);
   const [currentPath, setCurrentPath] = useState(() => window.location.pathname);
+  const [isAuthCallbackHandling, setIsAuthCallbackHandling] = useState(false);
+  const [authChecked, setAuthChecked] = useState(false);
+  const [authUid, setAuthUid] = useState<string | null>(null);
   
   // ✅ Step 2: clientId State統一 - 6種類のstateを1つに集約
   // 削除: selectedAIClientId, selectedDirectionClientId, selectedSalesClientId, aiSystemClientId, aiOutputClientId
@@ -274,12 +278,16 @@ export default function App() {
     const unsubscribe = onAuthStateChange(async (authState) => {
       if (authState.loading) {
         setMemberStatus('loading');
+        setAuthChecked(false);
         return;
       }
+
+      setAuthChecked(true);
 
       if (authState.isAuthenticated && authState.user) {
         setIsLoggedIn(true);
         setMemberStatus('loading');
+        setAuthUid(authState.user.id);
 
         const resolved = await resolveMemberContext(authState.user.id);
         if (resolved.status === 'ready' && resolved.profile) {
@@ -308,6 +316,7 @@ export default function App() {
       setIsLoggedIn(false);
       setIsClientRegistered(false);
       setCurrentMemberProfile(null);
+      setAuthUid(null);
       setMemberStatus('idle');
       setMemberIssues([]);
       stopAutoPull();
@@ -412,9 +421,76 @@ export default function App() {
   }, []);
 
   const normalizedPath = currentPath.replace(/\/+$/, '');
-  const onboardingRequired = !!(dataMode === 'supabase' && currentMemberProfile && isOnboardingRequired(currentMemberProfile));
+  const onboardingRequired = !!(
+    dataMode === 'supabase' &&
+    authChecked &&
+    authUid &&
+    currentMemberProfile &&
+    (currentMemberProfile.id === authUid || currentMemberProfile.authUid === authUid) &&
+    isOnboardingRequired(currentMemberProfile)
+  );
 
   useEffect(() => {
+    if (dataMode !== 'supabase') {
+      return;
+    }
+
+    if (normalizedPath === '/hearing') {
+      return;
+    }
+
+    const supabase = getSupabaseClient();
+    if (!supabase) {
+      return;
+    }
+
+    const url = new URL(window.location.href);
+    const code = url.searchParams.get('code');
+    const hashParams = new URLSearchParams(url.hash.replace(/^#/, ''));
+    const accessToken = hashParams.get('access_token');
+    const refreshToken = hashParams.get('refresh_token');
+
+    if (!code && !accessToken && !refreshToken) {
+      return;
+    }
+
+    let cancelled = false;
+    setIsAuthCallbackHandling(true);
+
+    const handleCallback = async () => {
+      try {
+        if (code) {
+          const { error } = await supabase.auth.exchangeCodeForSession(code);
+          if (error) throw error;
+        } else {
+          const { error } = await supabase.auth.getSessionFromUrl({ storeSession: true });
+          if (error) throw error;
+        }
+
+        if (cancelled) return;
+        window.history.replaceState({}, '', '/');
+        setCurrentPath('/');
+      } catch (error) {
+        console.error('[AUTH] Callback exchange failed:', error);
+        toast.error('認証処理に失敗しました。ログインからやり直してください。');
+        window.history.replaceState({}, '', '/');
+        setCurrentPath('/');
+      } finally {
+        if (!cancelled) {
+          setIsAuthCallbackHandling(false);
+        }
+      }
+    };
+
+    handleCallback();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [dataMode, normalizedPath]);
+
+  useEffect(() => {
+    // Gate: auth confirmed + matching profile only.
     if (!onboardingRequired) {
       return;
     }
@@ -424,8 +500,33 @@ export default function App() {
     }
   }, [onboardingRequired, normalizedPath]);
 
+  useEffect(() => {
+    if (dataMode !== 'supabase') {
+      return;
+    }
+
+    if (!authChecked || authUid) {
+      return;
+    }
+
+    if (normalizedPath === '/onboarding') {
+      window.history.replaceState({}, '', '/login');
+      setCurrentPath('/login');
+    }
+  }, [dataMode, authChecked, authUid, normalizedPath]);
+
   if (normalizedPath === '/hearing') {
     return <PALSSChatClientPage />;
+  }
+
+  if (isAuthCallbackHandling) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-6">
+        <div className="bg-card rounded-2xl border border-border p-8 max-w-lg w-full text-center">
+          <p className="text-muted-foreground">認証を確認しています。しばらくお待ちください。</p>
+        </div>
+      </div>
+    );
   }
 
   if (!isLoggedIn) {
@@ -1054,6 +1155,8 @@ export default function App() {
           onBoardChange={handleBoardChange} 
           theme={theme}
           userRole={userRole}
+          memberDisplayName={dataMode === 'supabase' ? (currentMemberProfile?.displayName || undefined) : undefined}
+          memberEmail={dataMode === 'supabase' ? (currentMemberProfile?.email || undefined) : undefined}
           onSettingsClick={() => setCurrentView('settings-appearance')}
           onProfileClick={() => {
             window.history.pushState({}, '', '/profile');
