@@ -274,10 +274,7 @@ const refreshClientsFromRepository = async (): Promise<void> => {
     const repoClients = result.data;
     traceWiring('clients.list.supabase', { count: repoClients.length });
 
-    const mappedClients = repoClients.map(mapRepoClientToDBClient);
-    storage.set(STORAGE_KEYS.CLIENTS, mappedClients);
-    syncClientPipelineStages(repoClients as Client[]);
-    traceWiring('clients.cache.update', { count: mappedClients.length });
+    const mappedClients = syncClientsCacheFromRepo(repoClients);
     window.dispatchEvent(new Event('client-added'));
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
@@ -342,7 +339,15 @@ const normalizeClientRecord = (raw: Partial<Client> & Record<string, any>): Clie
     name,
     company,
     status: normalizeStatus(raw.status),
-    assignedTo: typeof raw.assignedTo === 'string' ? raw.assignedTo : typeof raw.assigned_to === 'string' ? raw.assigned_to : 'unknown',
+    assignedTo: typeof raw.assignedTo === 'string'
+      ? raw.assignedTo
+      : typeof raw.assigned_to === 'string'
+        ? raw.assigned_to
+        : typeof raw.salesRepId === 'string'
+          ? raw.salesRepId
+          : typeof raw.sales_rep_id === 'string'
+            ? raw.sales_rep_id
+            : 'unknown',
     salesRepId: typeof raw.salesRepId === 'string' ? raw.salesRepId : typeof raw.sales_rep_id === 'string' ? raw.sales_rep_id : undefined,
     directionRepId: typeof raw.directionRepId === 'string' ? raw.directionRepId : typeof raw.direction_rep_id === 'string' ? raw.direction_rep_id : undefined,
     supportRepId: typeof raw.supportRepId === 'string' ? raw.supportRepId : typeof raw.support_rep_id === 'string' ? raw.support_rep_id : undefined,
@@ -572,6 +577,14 @@ export const getAllClients = (): ClientData[] => {
   
   traceWiring('clients.list.cache', { count: clientsWithReps.length, mode: isSupabaseAvailable() ? 'supabase' : 'mock' });
   return clientsWithReps;
+};
+
+export const syncClientsCacheFromRepo = (repoClients: Array<Partial<Client> & Record<string, any>>): Client[] => {
+  const mappedClients = repoClients.map(mapRepoClientToDBClient);
+  storage.set(STORAGE_KEYS.CLIENTS, mappedClients);
+  syncClientPipelineStages(repoClients as Client[]);
+  traceWiring('clients.cache.update', { count: mappedClients.length });
+  return mappedClients;
 };
 
 export const searchClients = (query: string): ClientData[] => {

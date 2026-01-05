@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { EmptyState, SkeletonLoader } from './EmptyStates';
 import { getAllClients } from '../../utils/clientData';
 import { getCurrentAuthUser } from '../../utils/auth';
+import { getDataMode } from '../../utils/supabase';
 
 interface Client {
   id: string;
@@ -29,6 +30,7 @@ export function ClientsSection({ onClientSelect, selectedClient, loading, error 
   const [statusFilter, setStatusFilter] = useState<'all' | 'negotiating' | 'contracted'>('all');
   const [negotiatingExpanded, setNegotiatingExpanded] = useState(true);
   const [contractedExpanded, setContractedExpanded] = useState(true);
+  const dataMode = getDataMode();
 
   // Mock client data
   const [clients, setClients] = useState<Client[]>([]);
@@ -41,15 +43,22 @@ export function ClientsSection({ onClientSelect, selectedClient, loading, error 
       const allClients = getAllClients();
       
       // ClientDataをClient型に変換
-      const formattedClients: Client[] = allClients.map(client => ({
+      const formattedClients: Client[] = allClients.map(client => {
+        const isMine = authUser
+          ? (dataMode === 'supabase'
+            ? (client.salesRepId === authUser.id || client.directionRepId === authUser.id)
+            : client.createdBy === authUser.id)
+          : false;
+        return ({
         id: client.id,
         companyName: client.name,
         assignee: client.contactPerson || '未割当',
         lastUpdate: client.createdAt ? new Date(client.createdAt).toLocaleDateString('ja-JP') : undefined,
         status: (client.contractStatus === 'negotiating' || client.contractStatus === 'pending') ? 'negotiating' : 'contracted',
-        owner: client.createdBy === authUser.id ? 'mine' : 'team',
+        owner: isMine ? 'mine' : 'team',
         priority: 'medium'
-      }));
+      });
+      });
       
       setClients(formattedClients);
     };

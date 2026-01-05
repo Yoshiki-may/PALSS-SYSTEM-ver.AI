@@ -211,6 +211,8 @@ export default function App() {
   const [aiOutputFeatureId, setAiOutputFeatureId] = useState<string | null>(null);
   const [aiOutputClientName, setAiOutputClientName] = useState<string>('');
   
+  const isDev = import.meta.env.DEV;
+
   // DEV: QAパネル表示状態
   const [showQAPanel, setShowQAPanel] = useState(false);
   
@@ -385,7 +387,7 @@ export default function App() {
       }
       
       // DEV: Ctrl+Shift+D でQAパネルを表示/非表示（Mockのみ）
-      if (dataMode === 'mock' && e.ctrlKey && e.shiftKey && e.key === 'D') {
+      if (isDev && dataMode === 'mock' && e.ctrlKey && e.shiftKey && e.key === 'D') {
         e.preventDefault();
         setShowQAPanel(prev => !prev);
       }
@@ -1209,7 +1211,7 @@ export default function App() {
       )}
       <ToastContainer />
       {/* DEV: QAパネル */}
-      {dataMode === 'mock' && showQAPanel && (
+      {isDev && dataMode === 'mock' && showQAPanel && (
         <QAPanel 
           isOpen={showQAPanel} 
           onClose={() => setShowQAPanel(false)}

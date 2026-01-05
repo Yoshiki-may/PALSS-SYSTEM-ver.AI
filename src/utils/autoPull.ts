@@ -10,6 +10,7 @@ import { getCurrentDataMode } from './supabase';
 import { getCurrentAuthUser } from './auth';
 import type { Task, Approval, Comment, Contract, Client, Notification } from '../types';
 import { recordAutoPullMetric } from './performance';
+import { syncClientsCacheFromRepo } from './clientData';
 import {
   getAutoPullState,
   setLastPulledAt,
@@ -135,7 +136,7 @@ async function pullClients(repos: any, breakdown: any): Promise<number> {
       // Full Pull
       console.log(`[autoPull] ${tableName}: Full Pull`);
       const clients = await repos.clients.getAllClients();
-      storage.set(STORAGE_KEYS.CLIENTS, clients);
+      syncClientsCacheFromRepo(clients);
       
       const latestTimestamp = getLatestTimestamp(clients);
       if (latestTimestamp) {
@@ -177,7 +178,7 @@ async function pullClients(repos: any, breakdown: any): Promise<number> {
       if (allItems.length > 0) {
         const existing = storage.get<Client[]>(STORAGE_KEYS.CLIENTS) || [];
         const merged = mergeByIdWithUpdatedAt(existing, allItems);
-        storage.set(STORAGE_KEYS.CLIENTS, merged);
+        syncClientsCacheFromRepo(merged);
         
         const latestTimestamp = getLatestTimestamp(allItems);
         if (latestTimestamp) {

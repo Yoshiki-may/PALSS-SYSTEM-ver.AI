@@ -25,6 +25,7 @@ interface HeaderProps {
 }
 
 export function Header({ currentBoard, onBoardChange, theme = 'dark', onSettingsClick, onProfileClick, onLogout, userRole, memberDisplayName, memberEmail }: HeaderProps) {
+  const isDev = import.meta.env.DEV;
   const [showNotifications, setShowNotifications] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showSearch, setShowSearch] = useState(false);
@@ -215,7 +216,7 @@ export function Header({ currentBoard, onBoardChange, theme = 'dark', onSettings
             PALSS SYSTEM
           </h1>
           {/* Dev Mode Indicator */}
-          {currentUser && currentUser.role && (
+          {isDev && currentUser && currentUser.role && (
             <span className="ml-3 px-2 py-1 text-xs rounded-md bg-amber-100 text-amber-700 border border-amber-200">
               開発モード: {currentUser.name} ({currentUser.role.toUpperCase()})
             </span>

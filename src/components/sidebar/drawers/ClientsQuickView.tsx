@@ -4,6 +4,7 @@ import { AddClientModal, NewClientData } from '../../AddClientModal';
 import { getAllClients, ClientData } from '../../../utils/clientData';
 import { getClientContract } from '../../../utils/contractData';
 import { addClient as addDBClient, getCurrentUser } from '../../../utils/mockDatabase';
+import { getDataMode } from '../../../utils/supabase';
 import { addContract } from '../../../utils/contractData';
 
 interface Client {
@@ -39,6 +40,7 @@ export function ClientsQuickView({
   const [negotiatingExpanded, setNegotiatingExpanded] = useState(true);
   const [contractedExpanded, setContractedExpanded] = useState(true);
   const [showAddModal, setShowAddModal] = useState(false);
+  const dataMode = getDataMode();
   
   // クライアントデータを動的に生成する関数
   const generateClientsList = useCallback((): Client[] => {
@@ -54,9 +56,11 @@ export function ClientsQuickView({
       
       // 現在のユーザーが担当者かどうかを判定
       const isMine = currentUser && (
-        client.assignedTo === currentUser.id ||
-        client.salesRepId === currentUser.id ||
-        client.directionRepId === currentUser.id
+        dataMode === 'supabase'
+          ? (client.salesRepId === currentUser.id || client.directionRepId === currentUser.id)
+          : (client.assignedTo === currentUser.id ||
+            client.salesRepId === currentUser.id ||
+            client.directionRepId === currentUser.id)
       );
       
       return {
