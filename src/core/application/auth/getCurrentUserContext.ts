@@ -16,6 +16,7 @@
 
 import { STORAGE_KEYS } from '../../infrastructure/persistence/localStorage/storage';
 import { getCurrentUser as getMockCurrentUser } from '../../../utils/mockDatabase';
+import { getDataMode } from '../../../utils/supabase';
 import type { MemberRole } from '../../shared/domain/constants/memberRole';
 
 export interface UserContext {
@@ -29,6 +30,7 @@ export interface UserContext {
  */
 export function getCurrentUserContext(): UserContext | null {
   try {
+    const mode = getDataMode();
     // 1. storage優先（STORAGE_KEYS.CURRENT_USER）
     if (typeof localStorage !== 'undefined') {
       const storedUser = localStorage.getItem(STORAGE_KEYS.CURRENT_USER);
@@ -45,6 +47,9 @@ export function getCurrentUserContext(): UserContext | null {
     }
 
     // 2. fallback: mockDatabase.getCurrentUser()（互換性維持）
+    if (mode === 'supabase') {
+      return null;
+    }
     const mockUser = getMockCurrentUser();
     if (mockUser) {
       return {

@@ -107,13 +107,13 @@ set_updated_at() は正常（return new）で犯人ではない
 
 1-5. docs への反映（Codex側成果）
 
-src/docs/ssot-gate/PHASE_B_RLS_PROD.md
+src/docs/implementation/supabase/PHASE_B_RLS_PROD.md
 
 members の support 全件参照は public.is_support() 経由で復活
 
 検証ログ（Step10）は “実行済” に更新（※ Step11 も追記推奨）
 
-src/docs/ssot-gate/DIRECTION_E2E.md
+src/docs/plan/ssot-gate/DIRECTION_E2E.md
 
 Direction E2E 手順を追記
 

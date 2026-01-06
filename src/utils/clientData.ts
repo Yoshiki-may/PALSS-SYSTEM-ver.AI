@@ -19,6 +19,7 @@ import type { ActorId } from '../core/shared/domain/types/actor';
 import { normalizeTask, normalizeApproval, touchTask, touchApproval, normalizeTasks, normalizeApprovals } from './dataMigration';
 // Phase 9.3: Repository経由でデータ取得
 import { getTaskRepository, getApprovalRepository, getNotificationRepository, getClientRepository } from '../repositories';
+import { getClientsRepo } from '../core/repos/clients';
 import { getCurrentAuthUser } from './auth';
 import { getCurrentProfile } from './userProfile';
 import { createClientEvent } from '../types/event';
@@ -62,7 +63,10 @@ export interface ClientBasicInfo {
   // 担当者フィールド
   salesRepId?: string; // 営業担当者ID
   directionRepId?: string; // ディレクション担当者ID
+  editorRepId?: string; // 編集担当者ID
+  creatorRepId?: string; // 制作担当者ID
   supportRepId?: string; // サポート担当者ID（RM-012: OWNERSHIP_MODEL準拠）
+  directionChangeCount?: number; // 方向変更回数（SSOT gate）
 }
 
 export interface ClientKPI {
@@ -241,10 +245,13 @@ const mapRepoClientToDBClient = (client: any): Client => {
     assignedTo: client.assignedTo || client.salesRepId || client.sales_rep_id || 'unknown',
     salesRepId: client.salesRepId || client.sales_rep_id,
     directionRepId: client.directionRepId || client.direction_rep_id,
+    editorRepId: client.editorRepId || client.editor_rep_id,
+    creatorRepId: client.creatorRepId || client.creator_rep_id,
     supportRepId: client.supportRepId || client.support_rep_id,
     createdAt: client.createdAt || client.created_at || new Date().toISOString(),
     updatedAt: client.updatedAt || client.updated_at || new Date().toISOString(),
     createdBy: client.createdBy || client.salesRepId || client.sales_rep_id || 'unknown',
+    directionChangeCount: client.directionChangeCount || client.direction_change_count,
     industry: client.industry,
     budget: client.monthlyFee,
     notes,
@@ -261,9 +268,9 @@ const safeRepoCall = async <T>(action: () => Promise<T>): Promise<{ data: T | nu
 };
 
 const refreshClientsFromRepository = async (): Promise<void> => {
-  const repo = getClientRepository();
+  const repo = getClientsRepo();
   try {
-    const result = await safeRepoCall(() => repo.getAllClients());
+    const result = await safeRepoCall(() => repo.fetchVisibleClients());
     if (!result.data) {
       if (result.error) {
         traceWiring('clients.list.error', { message: result.error });
@@ -350,10 +357,17 @@ const normalizeClientRecord = (raw: Partial<Client> & Record<string, any>): Clie
             : 'unknown',
     salesRepId: typeof raw.salesRepId === 'string' ? raw.salesRepId : typeof raw.sales_rep_id === 'string' ? raw.sales_rep_id : undefined,
     directionRepId: typeof raw.directionRepId === 'string' ? raw.directionRepId : typeof raw.direction_rep_id === 'string' ? raw.direction_rep_id : undefined,
+    editorRepId: typeof raw.editorRepId === 'string' ? raw.editorRepId : typeof raw.editor_rep_id === 'string' ? raw.editor_rep_id : undefined,
+    creatorRepId: typeof raw.creatorRepId === 'string' ? raw.creatorRepId : typeof raw.creator_rep_id === 'string' ? raw.creator_rep_id : undefined,
     supportRepId: typeof raw.supportRepId === 'string' ? raw.supportRepId : typeof raw.support_rep_id === 'string' ? raw.support_rep_id : undefined,
     createdAt,
     updatedAt,
     createdBy: typeof raw.createdBy === 'string' ? raw.createdBy : typeof raw.created_by === 'string' ? raw.created_by : 'unknown',
+    directionChangeCount: typeof raw.directionChangeCount === 'number'
+      ? raw.directionChangeCount
+      : typeof raw.direction_change_count === 'number'
+        ? raw.direction_change_count
+        : undefined,
     industry: typeof raw.industry === 'string' ? raw.industry : undefined,
     budget: typeof raw.budget === 'number' ? raw.budget : undefined,
     nextMeeting: typeof raw.nextMeeting === 'string' ? raw.nextMeeting : undefined,
@@ -510,7 +524,10 @@ function convertDBClientToClientData(dbClient: Client): ClientData {
     // 担当者情報
     salesRepId: dbClient.salesRepId || dbClient.assignedTo, // デフォルトはassignedTo
     directionRepId: dbClient.directionRepId,
+    editorRepId: dbClient.editorRepId,
+    creatorRepId: dbClient.creatorRepId,
     supportRepId: dbClient.supportRepId,
+    directionChangeCount: dbClient.directionChangeCount,
     kpi: {
       followers: { current: 0, change: 0, target: 10000 },
       engagement: { current: 0, change: 0, target: 5.0 },
@@ -546,7 +563,12 @@ export const getAllClients = (): ClientData[] => {
   // LocalStorageのクライアントをClientData形式に変換
   const dynamicClients = dbClients.map(convertDBClientToClientData);
   
-  // 担当者情報を取得
+  if (isSupabaseAvailable()) {
+    traceWiring('clients.list.cache', { count: dynamicClients.length, mode: 'supabase' });
+    return dynamicClients;
+  }
+
+  // 担当者情報を取得（Mock/LocalStorageのみ）
   const repsData = storage.get<Record<string, { salesRepId?: string; directionRepId?: string; supportRepId?: string }>>('palss_client_reps') || {};
   
   // ✅ Step 4: 静的データ削除 & LocalStorage SSOT化
@@ -556,26 +578,16 @@ export const getAllClients = (): ClientData[] => {
   // 担当者情報をマージ
   const clientsWithReps = dynamicClients.map(client => {
     const clientReps = repsData[client.id];
-    if (clientReps) {
-      if (isSupabaseAvailable()) {
-        return {
-          ...client,
-          salesRepId: client.salesRepId || clientReps.salesRepId,
-          directionRepId: client.directionRepId || clientReps.directionRepId,
-          supportRepId: client.supportRepId || clientReps.supportRepId
-        };
-      }
-      return {
-        ...client,
-        salesRepId: clientReps.salesRepId || client.salesRepId,
-        directionRepId: clientReps.directionRepId || client.directionRepId,
-        supportRepId: clientReps.supportRepId || client.supportRepId
-      };
-    }
-    return client;
+    if (!clientReps) return client;
+    return {
+      ...client,
+      salesRepId: clientReps.salesRepId || client.salesRepId,
+      directionRepId: clientReps.directionRepId || client.directionRepId,
+      supportRepId: clientReps.supportRepId || client.supportRepId
+    };
   });
   
-  traceWiring('clients.list.cache', { count: clientsWithReps.length, mode: isSupabaseAvailable() ? 'supabase' : 'mock' });
+  traceWiring('clients.list.cache', { count: clientsWithReps.length, mode: 'mock' });
   return clientsWithReps;
 };
 

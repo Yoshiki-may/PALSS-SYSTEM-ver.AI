@@ -55,13 +55,13 @@ export function ClientsQuickView({
       const contractStatus = contract?.status === 'active' ? 'contracted' : 'negotiating';
       
       // 現在のユーザーが担当者かどうかを判定
-      const isMine = currentUser && (
-        dataMode === 'supabase'
-          ? (client.salesRepId === currentUser.id || client.directionRepId === currentUser.id)
-          : (client.assignedTo === currentUser.id ||
+      const isMine = dataMode === 'supabase'
+        ? true
+        : !!(currentUser && (
+            client.assignedTo === currentUser.id ||
             client.salesRepId === currentUser.id ||
-            client.directionRepId === currentUser.id)
-      );
+            client.directionRepId === currentUser.id
+          ));
       
       return {
         id: client.id,
@@ -75,7 +75,7 @@ export function ClientsQuickView({
         priority: index === 0 ? 'high' : index === 1 ? 'medium' : index === 2 ? 'low' : undefined,
       };
     });
-  }, []);
+  }, [dataMode]);
   
   // クライアントデータを変換（実際の契約データから動的に生成）
   const [clientsList, setClientsList] = useState<Client[]>(generateClientsList());
@@ -100,16 +100,11 @@ export function ClientsQuickView({
   }, [generateClientsList]);
 
   // Filter clients
-  const filteredClients = clientsList
-    .filter(c => {
-      // scopeフィルタリング: MyClients(mine) vs Corporation(team)
-      if (scope === 'mine') {
-        return c.owner === 'mine';
-      } else {
-        // Corporationタブでは全クライアントを表示
-        return true;
-      }
-    })
+  const scopedClients = dataMode === 'supabase'
+    ? clientsList
+    : clientsList.filter(c => (scope === 'mine' ? c.owner === 'mine' : true));
+
+  const filteredClients = scopedClients
     .filter(c => {
       if (statusFilter === 'all') return true;
       return c.status === statusFilter;
@@ -127,13 +122,16 @@ export function ClientsQuickView({
   const contractedClients = filteredClients.filter(c => c.status === 'contracted');
 
   // Counts for all clients in scope (scopeに応じたカウント)
-  const scopedClients = clientsList.filter(c => scope === 'mine' ? c.owner === 'mine' : true);
   const allNegotiatingCount = scopedClients.filter(c => c.status === 'negotiating').length;
   const allContractedCount = scopedClients.filter(c => c.status === 'contracted').length;
 
   const handleAddClient = (newClientData: NewClientData) => {
     if (!newClientData.name || !newClientData.contactPerson) {
       return; // Validation
+    }
+    if (dataMode === 'supabase') {
+      console.warn('[ClientsQuickView] Add client is disabled in supabase mode.');
+      return;
     }
 
     // 現在のユーザーを取得

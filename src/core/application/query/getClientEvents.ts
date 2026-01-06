@@ -4,6 +4,8 @@
 
 import type { ClientEvent } from '../../modules/clients/domain/entities/clientEvent';
 import { LocalStorageClientEventRepository } from '../../infrastructure/persistence/localStorage/LocalStorageClientEventRepository';
+import { SupabaseClientEventRepository } from '../../infrastructure/persistence/supabase/SupabaseClientEventRepository';
+import { getDataMode } from '../../../utils/supabase';
 
 /**
  * 全ClientEventを取得
@@ -19,6 +21,10 @@ import { LocalStorageClientEventRepository } from '../../infrastructure/persiste
  * @returns Promise<ClientEvent[]> 全ClientEvent（日付昇順）
  */
 export async function getClientEvents(): Promise<ClientEvent[]> {
-  const repository = new LocalStorageClientEventRepository();
+  const mode = getDataMode();
+  const repository =
+    mode === 'supabase'
+      ? new SupabaseClientEventRepository()
+      : new LocalStorageClientEventRepository();
   return repository.getAll();
 }

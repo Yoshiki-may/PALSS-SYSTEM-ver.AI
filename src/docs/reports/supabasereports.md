@@ -820,7 +820,7 @@ index 43807d3..b4204db 100644
 
 ## PLAN1 — Step 5
 目的: members正本の最小ドキュメント化
-対象: src/docs/AUTH_SUPABASE_ROLE_SSOT.md
+対象: src/docs/architecture/AUTH_SUPABASE_ROLE_SSOT.md
 検証: ドキュメント追加のみ
 
 ```diff
@@ -1747,14 +1747,14 @@ index 0b5a817..9b4c78b 100644
 
 ## PLAN2 — Step 4
 目的: SSOT_REGISTRYにAI input ledger/outputsを追記
-対象: src/docs/SSOT_REGISTRY.md
+対象: src/docs/ssot/SSOT_REGISTRY.md
 検証: ドキュメント更新のみ
 
 ```diff
-diff --git a/src/docs/SSOT_REGISTRY.md b/src/docs/SSOT_REGISTRY.md
+diff --git a/src/docs/ssot/SSOT_REGISTRY.md b/src/docs/ssot/SSOT_REGISTRY.md
 index b5eb152..0fc5b11 100644
---- a/src/docs/SSOT_REGISTRY.md
-+++ b/src/docs/SSOT_REGISTRY.md
+--- a/src/docs/ssot/SSOT_REGISTRY.md
++++ b/src/docs/ssot/SSOT_REGISTRY.md
 @@ -169,6 +169,17 @@ AI URL generated time:
  - builder: buildAIUrlGeneratedAtKey(clientId) => `ai_url_generated_at_${clientId}`
  Read policy: builder only (string must match legacy behavior)

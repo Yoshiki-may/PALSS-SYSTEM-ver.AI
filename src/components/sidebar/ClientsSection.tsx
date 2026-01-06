@@ -45,9 +45,7 @@ export function ClientsSection({ onClientSelect, selectedClient, loading, error 
       // ClientDataをClient型に変換
       const formattedClients: Client[] = allClients.map(client => {
         const isMine = authUser
-          ? (dataMode === 'supabase'
-            ? (client.salesRepId === authUser.id || client.directionRepId === authUser.id)
-            : client.createdBy === authUser.id)
+          ? (dataMode === 'supabase' ? true : client.createdBy === authUser.id)
           : false;
         return ({
         id: client.id,
@@ -84,8 +82,11 @@ export function ClientsSection({ onClientSelect, selectedClient, loading, error 
   }, []);
 
   // Filter clients
-  const filteredClients = clients
-    .filter(c => c.owner === scope)
+  const scopedClients = dataMode === 'supabase'
+    ? clients
+    : clients.filter(c => c.owner === scope);
+
+  const filteredClients = scopedClients
     .filter(c => {
       if (statusFilter === 'all') return true;
       return c.status === statusFilter;
@@ -103,8 +104,8 @@ export function ClientsSection({ onClientSelect, selectedClient, loading, error 
   const contractedClients = filteredClients.filter(c => c.status === 'contracted');
 
   // Counts for all clients in scope
-  const allNegotiatingCount = clients.filter(c => c.owner === scope && c.status === 'negotiating').length;
-  const allContractedCount = clients.filter(c => c.owner === scope && c.status === 'contracted').length;
+  const allNegotiatingCount = scopedClients.filter(c => c.status === 'negotiating').length;
+  const allContractedCount = scopedClients.filter(c => c.status === 'contracted').length;
 
   const getPriorityColor = (priority?: string) => {
     switch (priority) {

@@ -44,29 +44,15 @@ console.info('[MyClients] allClients[0].directionRepId', allClients?.[0]?.direct
 
 
   // 自分が担当しているクライアントのみをフィルタリング（createdByは除外）
-  const mockClients = currentUser 
-    ? allClients.filter(client => {
-        // assignedTo, salesRepId, directionRepIdのいずれかが現在のユーザーIDと一致する場合のみ
-        const isAssigned = dataMode === 'supabase'
-          ? (client.salesRepId === currentUser.id || client.directionRepId === currentUser.id)
-          : (client.assignedTo === currentUser.id ||
-            client.salesRepId === currentUser.id ||
-            client.directionRepId === currentUser.id);
-        
-        // デバッグログ
-        if (isAssigned && dataMode === 'supabase') {
-          console.info('[MyClients] SSOT filter match:', {
-            clientName: client.name,
-            assignedTo: client.assignedTo,
-            salesRepId: client.salesRepId,
-            directionRepId: client.directionRepId,
-            currentUserId: currentUser.id
-          });
-        }
-        
-        return isAssigned;
-      })
-    : allClients;
+  const mockClients = dataMode === 'supabase'
+    ? allClients
+    : (currentUser
+      ? allClients.filter(client => (
+          client.assignedTo === currentUser.id ||
+          client.salesRepId === currentUser.id ||
+          client.directionRepId === currentUser.id
+        ))
+      : allClients);
 
   const filteredClients = mockClients
     .filter(client => {

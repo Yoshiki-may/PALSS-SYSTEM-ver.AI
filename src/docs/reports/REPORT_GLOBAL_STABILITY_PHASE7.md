@@ -9,7 +9,7 @@
 - レポートが現状と一致していなかった。
 
 ## 修正内容（ファイル別）
-- `src/docs/SSOT_RUNTIME_RULES.md`
+- `src/docs/ssot/runtime/SSOT_RUNTIME_RULES.md`
   - SSOT運用ルールと簡易チェック（rg）を追加。
 - `src/docs/reports/global_stability_report.md`
   - Phase0〜7の実装状況に合わせて更新。
@@ -18,7 +18,7 @@
 - Supabase正本/Normalizer/Incremental Pull/members解決の規約を明文化。
 
 ## 検証手順と結果
-- 手順: `docs/SSOT_RUNTIME_RULES.md` のrgコマンドを実行し、危険箇所の棚卸しを行う。
+- 手順: `docs/ssot/runtime/SSOT_RUNTIME_RULES.md` のrgコマンドを実行し、危険箇所の棚卸しを行う。
 - 結果: 未実行（手順のみ提示）。
 
 ## リスクとロールバック
@@ -36,5 +36,5 @@
 ```
 
 ## 触ったファイル一覧
-- `src/docs/SSOT_RUNTIME_RULES.md`
+- `src/docs/ssot/runtime/SSOT_RUNTIME_RULES.md`
 - `src/docs/reports/global_stability_report.md`

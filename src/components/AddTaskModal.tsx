@@ -2,6 +2,7 @@ import { X } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { getAllClients, ClientData } from '../utils/clientData';
 import { getCurrentUser } from '../utils/mockDatabase';
+import { getDataMode } from '../utils/supabase';
 
 export interface NewTaskData {
   title: string;
@@ -32,6 +33,7 @@ export function AddTaskModal({ isOpen, onClose, onSave, onTaskAdded }: AddTaskMo
   const [platform, setPlatform] = useState('Instagram');
   const [error, setError] = useState('');
   const [clients, setClients] = useState<ClientData[]>([]);
+  const dataMode = getDataMode();
 
   useEffect(() => {
     if (isOpen) {
@@ -40,13 +42,15 @@ export function AddTaskModal({ isOpen, onClose, onSave, onTaskAdded }: AddTaskMo
       const allClients = getAllClients();
       
       // 現在のユーザーの担当クライアントのみを表示
-      const userClients = currentUser 
-        ? allClients.filter(c => 
-            c.assignedTo === currentUser.id || 
-            c.salesRepId === currentUser.id || 
-            c.directionRepId === currentUser.id
-          )
-        : allClients;
+      const userClients = dataMode === 'supabase'
+        ? allClients
+        : (currentUser
+          ? allClients.filter(c => (
+              c.assignedTo === currentUser.id ||
+              c.salesRepId === currentUser.id ||
+              c.directionRepId === currentUser.id
+            ))
+          : allClients);
       
       setClients(userClients);
       

@@ -18,6 +18,7 @@ import type {
 import type { Task, Approval, Comment, Contract, Notification, Client } from '../types';
 import { getSupabaseClient } from '../utils/supabase';
 import { MockClientEventRepository } from './MockClientEventRepository';
+import { SupabaseClientEventRepository } from '../core/infrastructure/persistence/supabase/SupabaseClientEventRepository';
 
 // ==============================
 // Helper: Snake case <-> Camel case変換
@@ -709,7 +710,7 @@ export class SupabaseRepositoryFactory implements IRepositoryFactory {
     this.contracts = new SupabaseContractRepository();
     this.notifications = new SupabaseNotificationRepository();
     this.clients = new SupabaseClientRepository();
-    this.clientEvents = new MockClientEventRepository();
+    this.clientEvents = new SupabaseClientEventRepository();
   }
 }
 

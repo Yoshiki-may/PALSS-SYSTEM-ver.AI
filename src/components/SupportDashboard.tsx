@@ -5,6 +5,7 @@ import {
   getCurrentUserContext,
   type AlertItem,
 } from '../core/application';
+import { OpsDevPanel } from './dev/OpsDevPanel';
 
 interface SupportDashboardProps {
   onNavigate?: (view: string) => void;
@@ -87,6 +88,8 @@ export function SupportDashboard({ onNavigate }: SupportDashboardProps) {
       <div className="bg-card border border-border rounded-xl p-6">
         <p className="text-sm text-muted-foreground">Support KPI/カードは別タスクで実装予定です。</p>
       </div>
+
+      <OpsDevPanel />
     </div>
   );
 }

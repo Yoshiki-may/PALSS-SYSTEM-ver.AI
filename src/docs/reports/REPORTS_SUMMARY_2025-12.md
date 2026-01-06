@@ -1,6 +1,6 @@
 # Reports Summary — 2025-12 (Archive Index)
 Last updated: 2025-12-29
-Scope: Consolidated index of historical reports moved to /docs/_archive/2025-12/reports
+Scope: Consolidated index of historical reports moved to /docs/archive/2025-12/reports
 
 ## Index
 - REPORT_2025-12-27_CP3.md — OwnershipPolicy + QueryService foundation
@@ -24,4 +24,4 @@ Scope: Consolidated index of historical reports moved to /docs/_archive/2025-12/
 
 ## Notes
 - Original reports are archived to keep the active workspace concise.
-- For historical evidence, see /docs/_archive/2025-12/reports.
+- For historical evidence, see /docs/archive/2025-12/reports.

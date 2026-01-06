@@ -19,7 +19,7 @@ Scope: Rename /src/src -> /src/core, consolidate past reports, update path refer
 - Directory rename: `src/src` -> `src/core`
 - Code imports: `../src/...` を `../core/...` へ更新
 - Docs references: `src/application|modules|infrastructure|shared|main|dev` を `src/core/...` へ更新
-- Reports: `docs/reports` を `docs/_archive/2025-12/reports` に移動し索引を追加
+- Reports: `docs/reports` を `docs/archive/2025-12/reports` に移動し索引を追加
 - README: レポート索引/アーカイブの案内を追加
 
 ## 4. 仕様準拠チェック（SSOT/直書き禁止/Usecase/append-only/unknown保存禁止/依存方向）
@@ -88,17 +88,17 @@ M	src/components/direction-board/DirectionDashboard.tsx
 M	src/components/direction-board/DirectionTasks.tsx
 M	src/components/sidebar/TwoLayerSidebar.tsx
 M	src/constants/status.ts
-M	src/docs/ALERTS_AND_NOTIFICATIONS.md
-M	src/docs/ARCHITECTURE_GUARDRAILS.md
-M	src/docs/ARCHITECTURE_MIGRATION_SUMMARY.md
-M	src/docs/AUDIT_RESULTS_2025-12-27.md
-M	src/docs/CLEAN_ARCHITECTURE_FINAL_REPORT.md
-M	src/docs/CLEAN_ARCHITECTURE_MIGRATION_GUIDE.md
-M	src/docs/DASHBOARD_CARDS_CATALOG.md
+M	src/docs/ui/ALERTS_AND_NOTIFICATIONS.md
+M	src/docs/architecture/ARCHITECTURE_GUARDRAILS.md
+M	src/docs/reports/ARCHITECTURE_MIGRATION_SUMMARY.md
+M	src/docs/audit/AUDIT_RESULTS_2025-12-27.md
+M	src/docs/reports/CLEAN_ARCHITECTURE_FINAL_REPORT.md
+M	src/docs/architecture/CLEAN_ARCHITECTURE_MIGRATION_GUIDE.md
+M	src/docs/ui/DASHBOARD_CARDS_CATALOG.md
 M	src/docs/README.md
-M	src/docs/ROADMAP.md
-M	src/docs/SSOT_REGISTRY.md
-M	src/docs/SSOT_SEI_IMPLEMENTATION_REPORT.md
+M	src/docs/plan/ROADMAP.md
+M	src/docs/ssot/SSOT_REGISTRY.md
+M	src/docs/reports/SSOT_SEI_IMPLEMENTATION_REPORT.md
 D	src/docs/reports/REPORT_2025-12-27_CP3.md
 D	src/docs/reports/REPORT_2025-12-27_CP4.md
 D	src/docs/reports/REPORT_2025-12-27_CP4B_1-1_EventsHandoff.md
@@ -209,7 +209,7 @@ index 6f1c45e..0819b4c 100644
 @@ -35,8 +35,8 @@
  | SA-06 | `/OPS_RUNBOOK.md` | doc | 運用手順書、コード参照0 | `rg "from.*OPS_RUNBOOK" --type ts` → 0件 | 運用フェーズで参照（開発では不要） | ✅ SAFE |
  | SA-07 | `/RELEASE_CHECKLIST.md` | doc | リリースチェックリスト、コード参照0 | `rg "from.*RELEASE_CHECKLIST" --type ts` → 0件 | リリース時の参照用（開発では不要） | ✅ SAFE |
- | SA-08 | `/SSOT_IMPLEMENTATION_PLAN.md` | doc | SSOT実装計画書、実装完了済み | `rg "from.*SSOT_IMPLEMENTATION_PLAN" --type ts` → 0件（docs/のみ参照） | 実装完了（docs/SSOT_REGISTRY.md が正本） | ✅ SAFE |
+ | SA-08 | `/SSOT_IMPLEMENTATION_PLAN.md` | doc | SSOT実装計画書、実装完了済み | `rg "from.*SSOT_IMPLEMENTATION_PLAN" --type ts` → 0件（docs/のみ参照） | 実装完了（docs/ssot/SSOT_REGISTRY.md が正本） | ✅ SAFE |
 -| SA-09 | `/PHASE_A_IMPLEMENTATION_REPORT.md` | doc | Phase A完了レポート、実装完了済み | `rg "from.*PHASE_A_IMPLEMENTATION_REPORT" --type ts` → 0件 | 実装完了（src/modules/ に反映済み） | ✅ SAFE |
 -| SA-10 | `/P0-3-SUMMARY.md` | doc | P0-P3サマリー、実装完了済み | `rg "from.*P0-3-SUMMARY" --type ts` → 0件 | 実装完了（src/modules/ に反映済み） | ✅ SAFE |
 +| SA-09 | `/PHASE_A_IMPLEMENTATION_REPORT.md` | doc | Phase A完了レポート、実装完了済み | `rg "from.*PHASE_A_IMPLEMENTATION_REPORT" --type ts` → 0件 | 実装完了（src/core/modules/ に反映済み） | ✅ SAFE |
@@ -237,7 +237,7 @@ index 6f1c45e..0819b4c 100644
  
 @@ -84,7 +84,7 @@
  |----------|-------|--------|
- | **正本ドキュメント** | `/docs/SSOT_REGISTRY.md`, `/docs/ARCHITECTURE_GUARDRAILS.md`, `/docs/CODING_STANDARDS.md`, `/docs/AUDIT_PLAYBOOK.md`, `/docs/MODE_AB_PLAYBOOK.md` | 正本（Guidelines.md から参照） |
+ | **正本ドキュメント** | `/docs/ssot/SSOT_REGISTRY.md`, `/docs/architecture/ARCHITECTURE_GUARDRAILS.md`, `/docs/architecture/CODING_STANDARDS.md`, `/docs/audit/AUDIT_PLAYBOOK.md`, `/docs/plan/MODE_AB_PLAYBOOK.md` | 正本（Guidelines.md から参照） |
  | **規約** | `/guidelines/Guidelines.md` | 最優先の実行ルール |
 -| **新アーキテクチャ** | `/src/modules/**`, `/src/infrastructure/**`, `/src/main/**`, `/src/shared/**` | Clean Architecture実装（SSOT源泉） |
 +| **新アーキテクチャ** | `/src/core/modules/**`, `/src/core/infrastructure/**`, `/src/core/main/**`, `/src/core/shared/**` | Clean Architecture実装（SSOT源泉） |
@@ -284,7 +284,7 @@ index cec4c29..cdf59fd 100644
 @@ -27,8 +27,8 @@ PALSS SYSTEMは以下の大規模改修を完了しました：
  - `/BACKEND_SPECIFICATION.md` → 実装済み（supabase/schema.sql等）
  - `/PALSS_SYSTEM_SPECIFICATION.md` → 実装済み（src/, docs/）
- - `/SSOT_IMPLEMENTATION_PLAN.md` → 実装完了（docs/SSOT_REGISTRY.md が正本）
+ - `/SSOT_IMPLEMENTATION_PLAN.md` → 実装完了（docs/ssot/SSOT_REGISTRY.md が正本）
 -- `/PHASE_A_IMPLEMENTATION_REPORT.md` → Phase A完了（src/modules/ に反映済み）
 -- `/P0-3-SUMMARY.md` → P0-P3完了（src/modules/ に反映済み）
 +- `/PHASE_A_IMPLEMENTATION_REPORT.md` → Phase A完了（src/core/modules/ に反映済み）
@@ -310,9 +310,9 @@ index cec4c29..cdf59fd 100644
  ---
  
 @@ -167,8 +167,8 @@ cp -r archive/2025-12-27_ssot-refactor/code/utils/* ./utils/
- | **コーディング規約** | `/docs/CODING_STANDARDS.md` | 直書き禁止・normalize・require |
- | **監査基準** | `/docs/AUDIT_PLAYBOOK.md` | 監査コマンド・合否基準 |
- | **運用プロトコル** | `/docs/MODE_AB_PLAYBOOK.md` | Mode AB実行手順 |
+ | **コーディング規約** | `/docs/architecture/CODING_STANDARDS.md` | 直書き禁止・normalize・require |
+ | **監査基準** | `/docs/audit/AUDIT_PLAYBOOK.md` | 監査コマンド・合否基準 |
+ | **運用プロトコル** | `/docs/plan/MODE_AB_PLAYBOOK.md` | Mode AB実行手順 |
 -| **SSOT源泉** | `/src/modules/clients/domain/constants/status.ts` | ClientStage等の定数定義 |
 -| **Storage Keys** | `/src/infrastructure/persistence/localStorage/` | storage.ts, storageKeyBuilders.ts等 |
 +| **SSOT源泉** | `/src/core/modules/clients/domain/constants/status.ts` | ClientStage等の定数定義 |
@@ -705,10 +705,10 @@ index 9526864..d1a5eee 100644
 \ No newline at end of file
 +} from '../core/modules/clients/domain/constants/status';
 \ No newline at end of file
-diff --git a/src/docs/ALERTS_AND_NOTIFICATIONS.md b/src/docs/ALERTS_AND_NOTIFICATIONS.md
+diff --git a/src/docs/ui/ALERTS_AND_NOTIFICATIONS.md b/src/docs/ui/ALERTS_AND_NOTIFICATIONS.md
 index 06edf10..3170a67 100644
---- a/src/docs/ALERTS_AND_NOTIFICATIONS.md
-+++ b/src/docs/ALERTS_AND_NOTIFICATIONS.md
+--- a/src/docs/ui/ALERTS_AND_NOTIFICATIONS.md
++++ b/src/docs/ui/ALERTS_AND_NOTIFICATIONS.md
 @@ -156,7 +156,7 @@ MVP:
  
  ### 7.3 実装箇所
@@ -718,10 +718,10 @@ index 06edf10..3170a67 100644
  - **Alert生成関数**: `buildDerivedAlerts()` を DashboardQueryService 内または helper に実装
  - **Query output拡張**: `DashboardQueryOutput` に `alerts: AlertItem[]` 追加
  - **各role Query**: Sales/Direction/Support/Client の Query 実行時に alerts を含めて返す
-diff --git a/src/docs/ARCHITECTURE_GUARDRAILS.md b/src/docs/ARCHITECTURE_GUARDRAILS.md
+diff --git a/src/docs/architecture/ARCHITECTURE_GUARDRAILS.md b/src/docs/architecture/ARCHITECTURE_GUARDRAILS.md
 index df230ab..735e5a7 100644
---- a/src/docs/ARCHITECTURE_GUARDRAILS.md
-+++ b/src/docs/ARCHITECTURE_GUARDRAILS.md
+--- a/src/docs/architecture/ARCHITECTURE_GUARDRAILS.md
++++ b/src/docs/architecture/ARCHITECTURE_GUARDRAILS.md
 @@ -25,11 +25,11 @@ Updated: 2025-12-27
  
  ## 3) Where things live (canonical)
@@ -739,10 +739,10 @@ index df230ab..735e5a7 100644
  
  ---
  
-diff --git a/src/docs/ARCHITECTURE_MIGRATION_SUMMARY.md b/src/docs/ARCHITECTURE_MIGRATION_SUMMARY.md
+diff --git a/src/docs/reports/ARCHITECTURE_MIGRATION_SUMMARY.md b/src/docs/reports/ARCHITECTURE_MIGRATION_SUMMARY.md
 index dbbc334..ce1238b 100644
---- a/src/docs/ARCHITECTURE_MIGRATION_SUMMARY.md
-+++ b/src/docs/ARCHITECTURE_MIGRATION_SUMMARY.md
+--- a/src/docs/reports/ARCHITECTURE_MIGRATION_SUMMARY.md
++++ b/src/docs/reports/ARCHITECTURE_MIGRATION_SUMMARY.md
 @@ -10,28 +10,28 @@
  ### 新規作成ファイル: 11件
  
@@ -789,10 +789,10 @@ index dbbc334..ce1238b 100644
  ```
  
  ### ドキュメント: 3件
-diff --git a/src/docs/AUDIT_RESULTS_2025-12-27.md b/src/docs/AUDIT_RESULTS_2025-12-27.md
+diff --git a/src/docs/audit/AUDIT_RESULTS_2025-12-27.md b/src/docs/audit/AUDIT_RESULTS_2025-12-27.md
 index 0223188..189ba5e 100644
---- a/src/docs/AUDIT_RESULTS_2025-12-27.md
-+++ b/src/docs/AUDIT_RESULTS_2025-12-27.md
+--- a/src/docs/audit/AUDIT_RESULTS_2025-12-27.md
++++ b/src/docs/audit/AUDIT_RESULTS_2025-12-27.md
 @@ -97,7 +97,7 @@ rg -n "\brequire\(" components utils src
  1. ✅ **Usecase統制が完全確立**（P1〜P3の成果、UI直書き0件）
  2. ✅ **ContentType/ContentStatusの直書きなし**（SSOT定義済み、使用箇所0）
@@ -802,10 +802,10 @@ index 0223188..189ba5e 100644
  
  ---
  
-diff --git a/src/docs/CLEAN_ARCHITECTURE_FINAL_REPORT.md b/src/docs/CLEAN_ARCHITECTURE_FINAL_REPORT.md
+diff --git a/src/docs/reports/CLEAN_ARCHITECTURE_FINAL_REPORT.md b/src/docs/reports/CLEAN_ARCHITECTURE_FINAL_REPORT.md
 index 8786736..76fd83e 100644
---- a/src/docs/CLEAN_ARCHITECTURE_FINAL_REPORT.md
-+++ b/src/docs/CLEAN_ARCHITECTURE_FINAL_REPORT.md
+--- a/src/docs/reports/CLEAN_ARCHITECTURE_FINAL_REPORT.md
++++ b/src/docs/reports/CLEAN_ARCHITECTURE_FINAL_REPORT.md
 @@ -122,17 +122,17 @@
  
  | # | ファイルパス | サイズ | 役割 |
@@ -932,10 +932,10 @@ index 8786736..76fd83e 100644
  export class FastAPIClient {
    async generateContent(params: any): Promise<any> {
      const response = await fetch('/api/v1/generate', {
-diff --git a/src/docs/CLEAN_ARCHITECTURE_MIGRATION_GUIDE.md b/src/docs/CLEAN_ARCHITECTURE_MIGRATION_GUIDE.md
+diff --git a/src/docs/architecture/CLEAN_ARCHITECTURE_MIGRATION_GUIDE.md b/src/docs/architecture/CLEAN_ARCHITECTURE_MIGRATION_GUIDE.md
 index 81d7b43..f79dd8d 100644
---- a/src/docs/CLEAN_ARCHITECTURE_MIGRATION_GUIDE.md
-+++ b/src/docs/CLEAN_ARCHITECTURE_MIGRATION_GUIDE.md
+--- a/src/docs/architecture/CLEAN_ARCHITECTURE_MIGRATION_GUIDE.md
++++ b/src/docs/architecture/CLEAN_ARCHITECTURE_MIGRATION_GUIDE.md
 @@ -81,7 +81,7 @@
  │   │   └── MockClientEventRepository.ts # → re-export to src/
  │   └── utils/storage.ts              # → re-export to src/
@@ -1055,10 +1055,10 @@ index 81d7b43..f79dd8d 100644
  ```
  
  **改善点**:
-diff --git a/src/docs/DASHBOARD_CARDS_CATALOG.md b/src/docs/DASHBOARD_CARDS_CATALOG.md
+diff --git a/src/docs/ui/DASHBOARD_CARDS_CATALOG.md b/src/docs/ui/DASHBOARD_CARDS_CATALOG.md
 index 09dd14a..9a03a01 100644
---- a/src/docs/DASHBOARD_CARDS_CATALOG.md
-+++ b/src/docs/DASHBOARD_CARDS_CATALOG.md
+--- a/src/docs/ui/DASHBOARD_CARDS_CATALOG.md
++++ b/src/docs/ui/DASHBOARD_CARDS_CATALOG.md
 @@ -143,7 +143,7 @@ Decision criteria:
  ### Step A実装範囲（Mode A: UI不変）
  
@@ -1073,9 +1073,9 @@ index b7d2827..e7b6dde 100644
 --- a/src/docs/README.md
 +++ b/src/docs/README.md
 @@ -31,6 +31,7 @@
- | **[SSOT_SEI_GAP_ANALYSIS.md](SSOT_SEI_GAP_ANALYSIS.md)** | SSOT/SEI仕様ギャップ分析 | 移行前の分析結果 |
- | **[SSOT_SEI_IMPLEMENTATION_REPORT.md](SSOT_SEI_IMPLEMENTATION_REPORT.md)** | SSOT/SEI仕様実装レポート | 実装完了の証跡 |
- | **[KEBAB_ELIMINATION_PROGRESS.md](KEBAB_ELIMINATION_PROGRESS.md)** | kebab直書き撲滅進捗レポート | 撲滅作戦の進捗 |
+ | **[SSOT_SEI_GAP_ANALYSIS.md](reports/SSOT_SEI_GAP_ANALYSIS.md)** | SSOT/SEI仕様ギャップ分析 | 移行前の分析結果 |
+ | **[SSOT_SEI_IMPLEMENTATION_REPORT.md](reports/SSOT_SEI_IMPLEMENTATION_REPORT.md)** | SSOT/SEI仕様実装レポート | 実装完了の証跡 |
+ | **[KEBAB_ELIMINATION_PROGRESS.md](reports/KEBAB_ELIMINATION_PROGRESS.md)** | kebab直書き撲滅進捗レポート | 撲滅作戦の進捗 |
 +| **[reports/REPORTS_SUMMARY_2025-12.md](reports/REPORTS_SUMMARY_2025-12.md)** | 2025-12レポート索引（集約） | 過去レポートの参照入口 |
  
  ---
@@ -1149,23 +1149,23 @@ index b7d2827..e7b6dde 100644
  
  ---
  
-diff --git a/src/docs/ROADMAP.md b/src/docs/ROADMAP.md
+diff --git a/src/docs/plan/ROADMAP.md b/src/docs/plan/ROADMAP.md
 index b81be96..e509aab 100644
---- a/src/docs/ROADMAP.md
-+++ b/src/docs/ROADMAP.md
+--- a/src/docs/plan/ROADMAP.md
++++ b/src/docs/plan/ROADMAP.md
 @@ -210,13 +210,13 @@ Examples:
  - **Deliverables**:
    - D1: MemberRole literals削除完了（screenMap / UI components）
    - D2: OwnershipPolicy実装完了（可視範囲判定の正本）
 -  - D3: REPORT保存（docs/reports/REPORT_2025-12-27_RM-010-011-012.md）
-+  - D3: REPORT保存（docs/_archive/2025-12/reports/REPORT_2025-12-27_RM-010-011-012.md）
++  - D3: REPORT保存（docs/archive/2025-12/reports/REPORT_2025-12-27_RM-010-011-012.md）
  - **Gate Status**:
    - Gate-SSOT: ✅ PASS (MemberRole literals = 0件)
    - Gate-Write: ✅ PASS (既存成果維持)
    - Gate-Build: ✅ PASS
  - **Next**: CP2_SCHEMA_LINKAGE (RM-020開始)
 -- **Reference**: docs/reports/REPORT_2025-12-27_RM-010-011-012.md
-+- **Reference**: docs/_archive/2025-12/reports/REPORT_2025-12-27_RM-010-011-012.md
++- **Reference**: docs/archive/2025-12/reports/REPORT_2025-12-27_RM-010-011-012.md
  
  ### 2025-12-27: CP2_SCHEMA_LINKAGE ✅ DONE
  - **Completed**: RM-020, RM-021, RM-024, RM-025
@@ -1175,11 +1175,11 @@ index b81be96..e509aab 100644
  - **Reference**: 
 -  - docs/reports/REPORT_2025-12-27_RM-020-021.md
 -  - docs/reports/REPORT_2025-12-27_RM-024-025.md
-+  - docs/_archive/2025-12/reports/REPORT_2025-12-27_RM-020-021.md
-+  - docs/_archive/2025-12/reports/REPORT_2025-12-27_RM-024-025.md
++  - docs/archive/2025-12/reports/REPORT_2025-12-27_RM-020-021.md
++  - docs/archive/2025-12/reports/REPORT_2025-12-27_RM-024-025.md
  - **Note**: 
    - D6（eventType追加）は本来Step B意思決定項目だが実装済み（手順違反、SSOT準拠のため継続使用）
-   - 今後のeventType追加は docs/SSOT_REGISTRY.md 先行更新 → ROADMAP承認 → 実装の手順厳守
+   - 今後のeventType追加は docs/ssot/SSOT_REGISTRY.md 先行更新 → ROADMAP承認 → 実装の手順厳守
 @@ -265,11 +265,11 @@ Examples:
    - Gate-Build: 🟡 **PENDING**（証跡待ち）— tsc/build成功見込み（型整合性検証済み）、ローカル/CI証跡追記でPASSへ昇格
  - **Next**: CP4_ALERTS (RM-040開始)
@@ -1189,11 +1189,11 @@ index b81be96..e509aab 100644
 -  - docs/reports/REPORT_2025-12-27_RM-032.md (RM-032 ✅ DONE - QueryService実装のみ)
 -  - docs/reports/REPORT_2025-12-27_RM-033.md (RM-033 ✅ DONE - QueryService実装のみ)
 -  - docs/reports/REPORT_2025-12-27_RM-034.md (RM-034 🚧 PARTIAL - QueryService拡張のみ、UI統合は次フェーズ)
-+  - docs/_archive/2025-12/reports/REPORT_2025-12-27_CP3.md (RM-030)
-+  - docs/_archive/2025-12/reports/REPORT_2025-12-27_RM-031.md (RM-031)
-+  - docs/_archive/2025-12/reports/REPORT_2025-12-27_RM-032.md (RM-032 ✅ DONE - QueryService実装のみ)
-+  - docs/_archive/2025-12/reports/REPORT_2025-12-27_RM-033.md (RM-033 ✅ DONE - QueryService実装のみ)
-+  - docs/_archive/2025-12/reports/REPORT_2025-12-27_RM-034.md (RM-034 🚧 PARTIAL - QueryService拡張のみ、UI統合は次フェーズ)
++  - docs/archive/2025-12/reports/REPORT_2025-12-27_CP3.md (RM-030)
++  - docs/archive/2025-12/reports/REPORT_2025-12-27_RM-031.md (RM-031)
++  - docs/archive/2025-12/reports/REPORT_2025-12-27_RM-032.md (RM-032 ✅ DONE - QueryService実装のみ)
++  - docs/archive/2025-12/reports/REPORT_2025-12-27_RM-033.md (RM-033 ✅ DONE - QueryService実装のみ)
++  - docs/archive/2025-12/reports/REPORT_2025-12-27_RM-034.md (RM-034 🚧 PARTIAL - QueryService拡張のみ、UI統合は次フェーズ)
  - **Note**: 
    - D15（UI側集計ロジック削除）はRM-034で部分完了（QueryService拡張完了、UI統合は次フェーズ）
    - RM-034残件: DirectionApprovals/Tasks UI統合、urgent/overdueカード対応、OrganizationQueryService検討
@@ -1205,16 +1205,16 @@ index b81be96..e509aab 100644
 -  - docs/reports/REPORT_2025-12-27_CP4B_A001.md（Step B提案2: A-001実装完了レポート）
 -  - docs/reports/REPORT_2025-12-27_CP4B_1-1_EventsHandoff.md（Step B提案1-1: events受け渡し完了レポート）
 -  - docs/reports/REPORT_2025-12-27_CP4B_1-2_AlertsUI.md（Step B提案1-2: alerts表示UI完了レポート）
-+  - docs/_archive/2025-12/reports/REPORT_2025-12-27_CP4.md（Step A完了レポート + Amendment）
-+  - docs/_archive/2025-12/reports/REPORT_2025-12-27_CP4B_A001.md（Step B提案2: A-001実装完了レポート）
-+  - docs/_archive/2025-12/reports/REPORT_2025-12-27_CP4B_1-1_EventsHandoff.md（Step B提案1-1: events受け渡し完了レポート）
-+  - docs/_archive/2025-12/reports/REPORT_2025-12-27_CP4B_1-2_AlertsUI.md（Step B提案1-2: alerts表示UI完了レポート）
-   - docs/ALERTS_AND_NOTIFICATIONS.md（Section 7: CP4_ALERTS MVP仕様 + Section 7.8: Alert ID方針）
++  - docs/archive/2025-12/reports/REPORT_2025-12-27_CP4.md（Step A完了レポート + Amendment）
++  - docs/archive/2025-12/reports/REPORT_2025-12-27_CP4B_A001.md（Step B提案2: A-001実装完了レポート）
++  - docs/archive/2025-12/reports/REPORT_2025-12-27_CP4B_1-1_EventsHandoff.md（Step B提案1-1: events受け渡し完了レポート）
++  - docs/archive/2025-12/reports/REPORT_2025-12-27_CP4B_1-2_AlertsUI.md（Step B提案1-2: alerts表示UI完了レポート）
+   - docs/ui/ALERTS_AND_NOTIFICATIONS.md（Section 7: CP4_ALERTS MVP仕様 + Section 7.8: Alert ID方針）
 -  - docs/reports/REPORT_2025-12-27_CP4B_1-2_AlertsUI.md（Step B提案1-2: alerts表示UI完了レポート）
 -  - docs/reports/REPORT_2025-12-27_CP4B_1-2_Amendment_DocsUpdate.md（Amendment: severity色・link遷移規約追記）
-+  - docs/_archive/2025-12/reports/REPORT_2025-12-27_CP4B_1-2_AlertsUI.md（Step B提案1-2: alerts表示UI完了レポート）
-+  - docs/_archive/2025-12/reports/REPORT_2025-12-27_CP4B_1-2_Amendment_DocsUpdate.md（Amendment: severity色・link遷移規約追記）
-   - docs/ALERTS_AND_NOTIFICATIONS.md（Section 7: CP4_ALERTS MVP仕様 + Section 7.9: link遷移規約）
++  - docs/archive/2025-12/reports/REPORT_2025-12-27_CP4B_1-2_AlertsUI.md（Step B提案1-2: alerts表示UI完了レポート）
++  - docs/archive/2025-12/reports/REPORT_2025-12-27_CP4B_1-2_Amendment_DocsUpdate.md（Amendment: severity色・link遷移規約追記）
+   - docs/ui/ALERTS_AND_NOTIFICATIONS.md（Section 7: CP4_ALERTS MVP仕様 + Section 7.9: link遷移規約）
    - **提案3: Sales UI展開**✅ 完了（SalesBoard.tsx）
      - SalesBoard.tsx にDerived Alerts表示セクション追加
 @@ -424,14 +424,14 @@ Examples:
@@ -1229,19 +1229,19 @@ index b81be96..e509aab 100644
 -  - docs/reports/REPORT_2025-12-27_CP4B_SalesAlertsUI.md（提案3: Sales UI展開完了レポート）
 -  - docs/reports/REPORT_2025-12-27_CP4B_SupportAlertsUI.md（提案4: Support UI展開完了レポート）
 -  - docs/reports/REPORT_2025-12-27_CP4B_ClientAlertsUI.md（提案5: Client UI展開完了レポート）
-+  - docs/_archive/2025-12/reports/REPORT_2025-12-27_CP4.md（Step A完了レポート + Amendment）
-+  - docs/_archive/2025-12/reports/REPORT_2025-12-27_CP4B_A001.md（Step B提案2: A-001実装完了レポート）
-+  - docs/_archive/2025-12/reports/REPORT_2025-12-27_CP4B_1-1_EventsHandoff.md（Step B提案1-1: events受け渡し完了レポート）
-+  - docs/_archive/2025-12/reports/REPORT_2025-12-27_CP4B_1-2_AlertsUI.md（Step B提案1-2: alerts表示UI完了レポート）
-+  - docs/_archive/2025-12/reports/REPORT_2025-12-27_CP4B_1-2_Amendment_DocsUpdate.md（Amendment: severity色・link遷移規約追記）
-+  - docs/_archive/2025-12/reports/REPORT_2025-12-27_CP4B_SalesAlertsUI.md（提案3: Sales UI展開完了レポート）
-+  - docs/_archive/2025-12/reports/REPORT_2025-12-27_CP4B_SupportAlertsUI.md（提案4: Support UI展開完了レポート）
-+  - docs/_archive/2025-12/reports/REPORT_2025-12-27_CP4B_ClientAlertsUI.md（提案5: Client UI展開完了レポート）
-   - docs/ALERTS_AND_NOTIFICATIONS.md（Section 7: CP4_ALERTS MVP仕様 + Section 7.9: link遷移規約）
++  - docs/archive/2025-12/reports/REPORT_2025-12-27_CP4.md（Step A完了レポート + Amendment）
++  - docs/archive/2025-12/reports/REPORT_2025-12-27_CP4B_A001.md（Step B提案2: A-001実装完了レポート）
++  - docs/archive/2025-12/reports/REPORT_2025-12-27_CP4B_1-1_EventsHandoff.md（Step B提案1-1: events受け渡し完了レポート）
++  - docs/archive/2025-12/reports/REPORT_2025-12-27_CP4B_1-2_AlertsUI.md（Step B提案1-2: alerts表示UI完了レポート）
++  - docs/archive/2025-12/reports/REPORT_2025-12-27_CP4B_1-2_Amendment_DocsUpdate.md（Amendment: severity色・link遷移規約追記）
++  - docs/archive/2025-12/reports/REPORT_2025-12-27_CP4B_SalesAlertsUI.md（提案3: Sales UI展開完了レポート）
++  - docs/archive/2025-12/reports/REPORT_2025-12-27_CP4B_SupportAlertsUI.md（提案4: Support UI展開完了レポート）
++  - docs/archive/2025-12/reports/REPORT_2025-12-27_CP4B_ClientAlertsUI.md（提案5: Client UI展開完了レポート）
+   - docs/ui/ALERTS_AND_NOTIFICATIONS.md（Section 7: CP4_ALERTS MVP仕様 + Section 7.9: link遷移規約）
  
  ---
 @@ -455,7 +455,7 @@ Examples:
- - ✅ docs/ROADMAP.md に RM-ORG-001開始追記完了（本項目）
+ - ✅ docs/plan/ROADMAP.md に RM-ORG-001開始追記完了（本項目）
  
  ### Step A: 実装（UI不変）
 -- ✅ src/application/query/OrganizationQueryService.ts 新設完了
@@ -1250,19 +1250,19 @@ index b81be96..e509aab 100644
  - ✅ UI→Infrastructure直import削除完了（utils/mockDatabase, utils/clientData, utils/contractData）
  - ✅ Mode A Hotfix完了（stageDistribution SSOT動的生成 + docs注記 + REPORT Amendment）
 @@ -475,5 +475,5 @@ Examples:
- - docs/DASHBOARD_CARDS_CATALOG.md（Executive cards棚卸し）
- - docs/OWNERSHIP_MODEL.md（全社可視範囲: Executive role）
- - docs/CODING_STANDARDS.md（UI集計禁止）
+ - docs/ui/DASHBOARD_CARDS_CATALOG.md（Executive cards棚卸し）
+ - docs/ssot/ownership/OWNERSHIP_MODEL.md（全社可視範囲: Executive role）
+ - docs/architecture/CODING_STANDARDS.md（UI集計禁止）
 -- docs/reports/REPORT_2025-12-28_RM-ORG-001_StepA.md（Step A完了レポート + Amendment）
 -- docs/reports/REPORT_2025-12-28_RM-ORG-001_StepB.md（Step B完了レポート）
 \ No newline at end of file
-+- docs/_archive/2025-12/reports/REPORT_2025-12-28_RM-ORG-001_StepA.md（Step A完了レポート + Amendment）
-+- docs/_archive/2025-12/reports/REPORT_2025-12-28_RM-ORG-001_StepB.md（Step B完了レポート）
++- docs/archive/2025-12/reports/REPORT_2025-12-28_RM-ORG-001_StepA.md（Step A完了レポート + Amendment）
++- docs/archive/2025-12/reports/REPORT_2025-12-28_RM-ORG-001_StepB.md（Step B完了レポート）
 \ No newline at end of file
-diff --git a/src/docs/SSOT_REGISTRY.md b/src/docs/SSOT_REGISTRY.md
+diff --git a/src/docs/ssot/SSOT_REGISTRY.md b/src/docs/ssot/SSOT_REGISTRY.md
 index 6a254c3..b5eb152 100644
---- a/src/docs/SSOT_REGISTRY.md
-+++ b/src/docs/SSOT_REGISTRY.md
+--- a/src/docs/ssot/SSOT_REGISTRY.md
++++ b/src/docs/ssot/SSOT_REGISTRY.md
 @@ -16,7 +16,7 @@ Scope: Persisted values + branching enums + storage keys + key builders + audit
  ---
  
@@ -1272,10 +1272,10 @@ index 6a254c3..b5eb152 100644
  
  ### 1.1 Client Stage (SSOT / Persisted)
  Const: CLIENT_STAGE (kebab fixed, immutable)
-diff --git a/src/docs/SSOT_SEI_IMPLEMENTATION_REPORT.md b/src/docs/SSOT_SEI_IMPLEMENTATION_REPORT.md
+diff --git a/src/docs/reports/SSOT_SEI_IMPLEMENTATION_REPORT.md b/src/docs/reports/SSOT_SEI_IMPLEMENTATION_REPORT.md
 index 2777314..5ece282 100644
---- a/src/docs/SSOT_SEI_IMPLEMENTATION_REPORT.md
-+++ b/src/docs/SSOT_SEI_IMPLEMENTATION_REPORT.md
+--- a/src/docs/reports/SSOT_SEI_IMPLEMENTATION_REPORT.md
++++ b/src/docs/reports/SSOT_SEI_IMPLEMENTATION_REPORT.md
 @@ -32,7 +32,7 @@
  
  ### 1. SSOT定数の完成
@@ -1378,7 +1378,7 @@ index 00e268b..0000000
 -# PALSS SYSTEM — CP3_QUERY_UNIFICATION Report
 -**Mode A実装完了**: RM-030（Sales Query統一）  
 -**実行日**: 2025-12-27  
--**Reference**: docs/ROADMAP.md, docs/METRICS_CATALOG.md
+-**Reference**: docs/plan/ROADMAP.md, docs/ui/METRICS_CATALOG.md
 -
 ----
 -
@@ -1594,9 +1594,9 @@ index 00e268b..0000000
 -## 10. Reference
 -
 -- **正本ドキュメント**:
--  - docs/METRICS_CATALOG.md（S-020/S-021定義）
--  - docs/OWNERSHIP_MODEL.md（Support/Client可視条件）
--  - docs/ROADMAP.md（CP3進捗）
+-  - docs/ui/METRICS_CATALOG.md（S-020/S-021定義）
+-  - docs/ssot/ownership/OWNERSHIP_MODEL.md（Support/Client可視条件）
+-  - docs/plan/ROADMAP.md（CP3進捗）
 -- **実装ファイル**:
 -  - /src/application/query/DashboardQueryService.ts
 -  - /components/KPIReports.tsx
@@ -1767,8 +1767,8 @@ index bbc1392..0000000
 -## 6. docsログ保存先
 -
 -- `docs/reports/REPORT_2025-12-27_CP4.md`（本ファイル）
--- `docs/ALERTS_AND_NOTIFICATIONS.md`（Section 7追記）
--- `docs/ROADMAP.md`（Execution Log追記）
+-- `docs/ui/ALERTS_AND_NOTIFICATIONS.md`（Section 7追記）
+-- `docs/plan/ROADMAP.md`（Execution Log追記）
 -
 ----
 -
@@ -2012,7 +2012,7 @@ index bbc1392..0000000
 -- [x] rg検証（禁止パターンゼロ）
 -- [x] Amendment追記（本セクション）
 -- [x] REPORT本文3-3更新（古い記述を Amendment後の正に修正）
--- [x] Alert ID方針明記（docs/ALERTS_AND_NOTIFICATIONS.md Section 7.8追加）
+-- [x] Alert ID方針明記（docs/ui/ALERTS_AND_NOTIFICATIONS.md Section 7.8追加）
 -
 -### A-7. 残件（Step B提案）
 -
@@ -2249,7 +2249,7 @@ index 6514cec..0000000
 -## 6. docsログ保存先
 -
 -- **本REPORT**: `/docs/reports/REPORT_2025-12-27_CP4B_1-1_EventsHandoff.md` ✅
--- **ROADMAP更新**: `/docs/ROADMAP.md` Execution Log に CP4 Step B（提案1-1: events受け渡し）完了を追記予定
+-- **ROADMAP更新**: `/docs/plan/ROADMAP.md` Execution Log に CP4 Step B（提案1-1: events受け渡し）完了を追記予定
 -
 ----
 -
@@ -2732,7 +2732,7 @@ index 23fe213..0000000
 -## 6. docsログ保存先
 -
 -- **本REPORT**: `/docs/reports/REPORT_2025-12-27_CP4B_1-2_AlertsUI.md` ✅
--- **ROADMAP更新**: `/docs/ROADMAP.md` Execution Log に CP4 Step B（提案1-2: alerts表示UI）完了を追記予定
+-- **ROADMAP更新**: `/docs/plan/ROADMAP.md` Execution Log に CP4 Step B（提案1-2: alerts表示UI）完了を追記予定
 -
 ----
 -
@@ -2834,14 +2834,14 @@ index 45c3a5e..0000000
 -2. **link遷移のroute整合性**: alert.linkがrole/routeに依存しているが、route変更時に壊れる可能性
 -
 -**対応内容**:
--1. `docs/CODING_STANDARDS.md` Section 6 にseverity色分けがUI表現であることを明記
--2. `docs/ALERTS_AND_NOTIFICATIONS.md` Section 7.9 にlink生成規約を追記
+-1. `docs/architecture/CODING_STANDARDS.md` Section 6 にseverity色分けがUI表現であることを明記
+-2. `docs/ui/ALERTS_AND_NOTIFICATIONS.md` Section 7.9 にlink生成規約を追記
 -
 ----
 -
 -## 2. 修正内容（ファイル別）
 -
--### 2-1. `/docs/CODING_STANDARDS.md`
+-### 2-1. `/docs/architecture/CODING_STANDARDS.md`
 -
 -#### 追記内容（Section 6に1行追加）
 -
@@ -2858,7 +2858,7 @@ index 45c3a5e..0000000
 -- ✅ 「色指定禁止」がUI表現まで及ばないことを明確化
 -- ✅ 将来の誤解（「severity色もkebab-case定数化すべき？」等）を防止
 -
--### 2-2. `/docs/ALERTS_AND_NOTIFICATIONS.md`
+-### 2-2. `/docs/ui/ALERTS_AND_NOTIFICATIONS.md`
 -
 -#### 追記内容（Section 7.9を新規追加）
 -
@@ -2869,8 +2869,8 @@ index 45c3a5e..0000000
 -
 -#### Link生成ルール
 -
--- **既存route参照**: link生成時は `docs/OWNERSHIP_MODEL.md` の「home route」または「route map」を参照
--- **docs更新優先**: route変更時は `docs/OWNERSHIP_MODEL.md` を先に更新してから alert.link を修正
+-- **既存route参照**: link生成時は `docs/ssot/ownership/OWNERSHIP_MODEL.md` の「home route」または「route map」を参照
+-- **docs更新優先**: route変更時は `docs/ssot/ownership/OWNERSHIP_MODEL.md` を先に更新してから alert.link を修正
 -- **破壊的変更防止**: routeがリネーム/削除される場合、既存alertsのlink切れを防ぐため、移行期はリダイレクト等を検討
 -
 -#### 実装例（MVP）
@@ -2885,7 +2885,7 @@ index 45c3a5e..0000000
 -
 -#### 検証
 -
--- **link追加時**: `docs/OWNERSHIP_MODEL.md` の該当routeが存在することを確認
+-- **link追加時**: `docs/ssot/ownership/OWNERSHIP_MODEL.md` の該当routeが存在することを確認
 -- **route変更時**: 影響を受ける alerts の link を同時修正（grep `link:` で検索）
 -```
 -
@@ -2922,11 +2922,11 @@ index 45c3a5e..0000000
 -
 -```bash
 -# CODING_STANDARDS.md のseverity色追記確認
--$ rg 'Alertsのseverity色分け' docs/CODING_STANDARDS.md
+-$ rg 'Alertsのseverity色分け' docs/architecture/CODING_STANDARDS.md
 -# → 1件（Section 6） ✅
 -
 -# ALERTS_AND_NOTIFICATIONS.md のlink遷移規約追記確認
--$ rg 'AlertItem.link 遷移規約|OWNERSHIP_MODEL' docs/ALERTS_AND_NOTIFICATIONS.md
+-$ rg 'AlertItem.link 遷移規約|OWNERSHIP_MODEL' docs/ui/ALERTS_AND_NOTIFICATIONS.md
 -# → Section 7.9追加 ✅
 -```
 -
@@ -2946,15 +2946,15 @@ index 45c3a5e..0000000
 -
 -### ✅ 完了項目
 -
--- [x] `docs/CODING_STANDARDS.md` Section 6 にseverity色のUI表現を明記
--- [x] `docs/ALERTS_AND_NOTIFICATIONS.md` Section 7.9（link遷移規約）追加
+-- [x] `docs/architecture/CODING_STANDARDS.md` Section 6 にseverity色のUI表現を明記
+-- [x] `docs/ui/ALERTS_AND_NOTIFICATIONS.md` Section 7.9（link遷移規約）追加
 -- [x] OWNERSHIP_MODEL.md との参照整合性確保
 -- [x] Amendment REPORT作成
 -
 -### 📚 docs保存先
 -
--- ✅ `/docs/CODING_STANDARDS.md` — Section 6追加
--- ✅ `/docs/ALERTS_AND_NOTIFICATIONS.md` — Section 7.9追加
+-- ✅ `/docs/architecture/CODING_STANDARDS.md` — Section 6追加
+-- ✅ `/docs/ui/ALERTS_AND_NOTIFICATIONS.md` — Section 7.9追加
 -- ✅ `/docs/reports/REPORT_2025-12-27_CP4B_1-2_Amendment_DocsUpdate.md` — 本REPORT
 -
 ----
@@ -2965,8 +2965,8 @@ index 45c3a5e..0000000
 -
 -**完了内容**:
 -
--- ✅ `docs/CODING_STANDARDS.md` Section 6 にseverity色のUI表現を明記（SSOT値ではない）
--- ✅ `docs/ALERTS_AND_NOTIFICATIONS.md` Section 7.9（link遷移規約）追加（OWNERSHIP_MODEL参照）
+-- ✅ `docs/architecture/CODING_STANDARDS.md` Section 6 にseverity色のUI表現を明記（SSOT値ではない）
+-- ✅ `docs/ui/ALERTS_AND_NOTIFICATIONS.md` Section 7.9（link遷移規約）追加（OWNERSHIP_MODEL参照）
 -- ✅ 将来の誤解（severity色のSSOT化 / route変更時のlink切れ）を防止
 -
 -**効果**:
@@ -3247,8 +3247,8 @@ index d019d19..0000000
 -## 6. docsログ保存先
 -
 -- **本REPORT**: `/docs/reports/REPORT_2025-12-27_CP4B_A001.md`
--- **ROADMAP更新**: `/docs/ROADMAP.md` Execution Log に CP4 Step B（A-001）完了を追記予定
--- **ALERTS_AND_NOTIFICATIONS更新**: `/docs/ALERTS_AND_NOTIFICATIONS.md` Section 7.2 に A-001実装完了を記録予定
+-- **ROADMAP更新**: `/docs/plan/ROADMAP.md` Execution Log に CP4 Step B（A-001）完了を追記予定
+-- **ALERTS_AND_NOTIFICATIONS更新**: `/docs/ui/ALERTS_AND_NOTIFICATIONS.md` Section 7.2 に A-001実装完了を記録予定
 -
 ----
 -
@@ -3658,8 +3658,8 @@ index b17c0cc..0000000
 -
 -### 📚 docs保存先
 -
--- ✅ `/docs/ROADMAP.md` — Execution Log に「CP4B_CLIENT_ALERTS_UI 開始」追記済み
--- ✅ `/docs/DASHBOARD_CARDS_CATALOG.md` — Client実装範囲追記済み
+-- ✅ `/docs/plan/ROADMAP.md` — Execution Log に「CP4B_CLIENT_ALERTS_UI 開始」追記済み
+-- ✅ `/docs/ui/DASHBOARD_CARDS_CATALOG.md` — Client実装範囲追記済み
 -- ✅ `/docs/reports/REPORT_2025-12-27_CP4B_ClientAlertsUI.md` — 本REPORT
 -
 -### 🔄 残件（別タスク）
@@ -4017,8 +4017,8 @@ index 55cfd0a..0000000
 -
 -### 📚 docs保存先
 -
--- ✅ `/docs/ROADMAP.md` — Execution Log に「CP4B_SALES_ALERTS_UI 開始」追記
--- ✅ `/docs/DASHBOARD_CARDS_CATALOG.md` — CP4: Alerts Section に Sales実装範囲追記
+-- ✅ `/docs/plan/ROADMAP.md` — Execution Log に「CP4B_SALES_ALERTS_UI 開始」追記
+-- ✅ `/docs/ui/DASHBOARD_CARDS_CATALOG.md` — CP4: Alerts Section に Sales実装範囲追記
 -- ✅ `/docs/reports/REPORT_2025-12-27_CP4B_SalesAlertsUI.md` — 本REPORT
 -
 -### 🔄 残件（別タスク）
@@ -4218,7 +4218,7 @@ index 55cfd0a..0000000
 -- ✅ `/src/application/auth/getCurrentUserContext.ts` — 新規作成（storage優先helper）
 -- ✅ `/src/application/index.ts` — getCurrentUserContext export追加
 -- ✅ `/docs/reports/REPORT_2025-12-27_CP4B_SalesAlertsUI.md` — Amendment追記（本セクション）
--- ✅ `/docs/ROADMAP.md` — Execution Log追記（CP4B_SALES_ALERTS_UI Hotfix）
+-- ✅ `/docs/plan/ROADMAP.md` — Execution Log追記（CP4B_SALES_ALERTS_UI Hotfix）
 -
 -### Gate更新（Hotfix）
 -
@@ -4537,8 +4537,8 @@ index d0e13e4..0000000
 -
 -### 📚 docs保存先
 -
--- ✅ `/docs/ROADMAP.md` — Execution Log に「CP4B_SUPPORT_ALERTS_UI 開始」追記
--- ✅ `/docs/DASHBOARD_CARDS_CATALOG.md` — Support実装範囲追記
+-- ✅ `/docs/plan/ROADMAP.md` — Execution Log に「CP4B_SUPPORT_ALERTS_UI 開始」追記
+-- ✅ `/docs/ui/DASHBOARD_CARDS_CATALOG.md` — Support実装範囲追記
 -- ✅ `/docs/reports/REPORT_2025-12-27_CP4B_SupportAlertsUI.md` — 本REPORT
 -
 -### 🔄 残件（別タスク）
@@ -4735,7 +4735,7 @@ index d0e13e4..0000000
 -- ✅ `/src/application/query/loadDashboardQueryInput.ts` — 新規作成（入力組み立てhelper）
 -- ✅ `/src/application/index.ts` — loadDashboardQueryInput export追加
 -- ✅ `/docs/reports/REPORT_2025-12-27_CP4B_SupportAlertsUI.md` — Amendment追記（本セクション）
--- ✅ `/docs/ROADMAP.md` — Execution Log追記（CP4B_SUPPORT_ALERTS_UI Hotfix）
+-- ✅ `/docs/plan/ROADMAP.md` — Execution Log追記（CP4B_SUPPORT_ALERTS_UI Hotfix）
 -
 -### Gate更新（Hotfix）
 -
@@ -4828,7 +4828,7 @@ index 2534bc2..0000000
 -
 -**注記（重要）**:
 -- 現状は **暫定的に role を board キーとして流用**している
--- `role` と `board` は **本来別概念**（詳細: docs/OWNERSHIP_MODEL.md）
+-- `role` と `board` は **本来別概念**（詳細: docs/ssot/ownership/OWNERSHIP_MODEL.md）
 -- 将来的には `BOARD_ID` を導入して分離する予定（Phase後期）
 -- BOARD_LABELS は **UI表示用のみ**であり、保存値ではない
 -
@@ -4926,7 +4926,7 @@ index 2534bc2..0000000
 -
 -**理由**:
 -- Phase 1は「監査PASS化 + Ownership準備」まで
--- スキーマ変更とUsecase追加はPhase 2（Schema fields）で扱う（docs/ROADMAP.md準拠）
+-- スキーマ変更とUsecase追加はPhase 2（Schema fields）で扱う（docs/plan/ROADMAP.md準拠）
 -
 ----
 -
@@ -4950,7 +4950,7 @@ index 2534bc2..0000000
 -
 -2. **BOARD_LABELS暫定性の明記**:
 -   - roleとboardは別概念である旨を追記
--   - 将来BOARD_ID導入予定を明記（docs/OWNERSHIP_MODEL.md参照）
+-   - 将来BOARD_ID導入予定を明記（docs/ssot/ownership/OWNERSHIP_MODEL.md参照）
 -
 -3. **Usecase統制の表現修正**:
 -   - 「Usecase統制 ✅ PASS」→「本タスク範囲外（既存成果維持）」
@@ -5188,10 +5188,10 @@ index 501a078..0000000
 ----
 -
 -## 10. 参照ドキュメント
--- ROADMAP: docs/ROADMAP.md
--- OWNERSHIP_MODEL: docs/OWNERSHIP_MODEL.md
--- SSOT_REGISTRY: docs/SSOT_REGISTRY.md（CLIENT_EVENT_TYPE更新済み）
--- AUDIT_PLAYBOOK: docs/AUDIT_PLAYBOOK.md
+-- ROADMAP: docs/plan/ROADMAP.md
+-- OWNERSHIP_MODEL: docs/ssot/ownership/OWNERSHIP_MODEL.md
+-- SSOT_REGISTRY: docs/ssot/SSOT_REGISTRY.md（CLIENT_EVENT_TYPE更新済み）
+-- AUDIT_PLAYBOOK: docs/audit/AUDIT_PLAYBOOK.md
 -
 ----
 -
@@ -5226,9 +5226,9 @@ index 501a078..0000000
 -
 -**Step A範囲外（実装済みだが本来Step B意思決定項目）**:
 -1. **CLIENT_EVENT_TYPE.SUPPORT_OWNER_CHANGED 追加** — **Already implemented (out of scope)**
--   - 本来は「eventType追加 = SSOT値追加」として docs/SSOT_REGISTRY.md 先行更新 + 意思決定が必要
+-   - 本来は「eventType追加 = SSOT値追加」として docs/ssot/SSOT_REGISTRY.md 先行更新 + 意思決定が必要
 -   - 実装時にStep A内で完結してしまったが、今後は以下の手順を厳守：
--     - eventType追加は **docs/SSOT_REGISTRY.md 先行更新必須**
+-     - eventType追加は **docs/ssot/SSOT_REGISTRY.md 先行更新必須**
 -     - ROADMAP承認後に実装（Mode B扱い）
 -   - 影響: なし（kebab固定、定数参照、append-only準拠）
 -   - 運用: 本eventTypeは実装済みとして継続使用、手順違反は次回改善
@@ -5253,7 +5253,7 @@ index 501a078..0000000
 -- **残件**: なし（現実装で整合性確保済み）
 -
 -**今後の運用改善（次Phase以降）**:
--1. eventType追加は **必ず docs/SSOT_REGISTRY.md 先行更新** → ROADMAP承認 → 実装
+-1. eventType追加は **必ず docs/ssot/SSOT_REGISTRY.md 先行更新** → ROADMAP承認 → 実装
 -2. UI文言追加（*_LABELS）はMode B扱い（意思決定項目）
 -3. Step A = schema/usecase/repo/migrate/ownership のみ
 -4. Step B = eventType/UI導線/ラベル/画面追加
@@ -5544,10 +5544,10 @@ index 0d43e1c..0000000
 ----
 -
 -## 9. 参照ドキュメント
--- ROADMAP: docs/ROADMAP.md
--- OWNERSHIP_MODEL: docs/OWNERSHIP_MODEL.md
--- SSOT_REGISTRY: docs/SSOT_REGISTRY.md
--- AUDIT_PLAYBOOK: docs/AUDIT_PLAYBOOK.md
+-- ROADMAP: docs/plan/ROADMAP.md
+-- OWNERSHIP_MODEL: docs/ssot/ownership/OWNERSHIP_MODEL.md
+-- SSOT_REGISTRY: docs/ssot/SSOT_REGISTRY.md
+-- AUDIT_PLAYBOOK: docs/audit/AUDIT_PLAYBOOK.md
 -- 前回REPORT: docs/reports/REPORT_2025-12-27_RM-020-021.md
 -
 ----
@@ -5597,7 +5597,7 @@ index e28bcb8..0000000
 -# PALSS SYSTEM — CP3_QUERY_UNIFICATION Report (RM-031 Direction Query)
 -**Mode A実装完了**: RM-031（Direction Query統一）  
 -**実行日**: 2025-12-27  
--**Reference**: docs/ROADMAP.md, docs/METRICS_CATALOG.md, docs/DASHBOARD_CARDS_CATALOG.md
+-**Reference**: docs/plan/ROADMAP.md, docs/ui/METRICS_CATALOG.md, docs/ui/DASHBOARD_CARDS_CATALOG.md
 -
 ----
 -
@@ -5728,12 +5728,12 @@ index e28bcb8..0000000
 -
 -### 3.2 更新ファイル（docs）
 -
--#### /docs/METRICS_CATALOG.md
+-#### /docs/ui/METRICS_CATALOG.md
 -- ✅ D-001/D-010定義追記
 -  - Scope/SSOT/Implementation明記
 -  - D-020/D-030は後で拡張（データモデル確定後）
 -
--#### /docs/DASHBOARD_CARDS_CATALOG.md
+-#### /docs/ui/DASHBOARD_CARDS_CATALOG.md
 -- ✅ Direction MVP Cards定義追記
 -  - D-001（Approval Pending）: keep
 -  - D-010（Overdue Tasks）: keep
@@ -5741,7 +5741,7 @@ index e28bcb8..0000000
 -  - D-020（Renewal Soon）: defer（contract.renewalDate未実装）
 -  - RM-031実装範囲明記
 -
--#### /docs/ROADMAP.md
+-#### /docs/plan/ROADMAP.md
 -- ✅ CP3進捗更新（RM-031進行中→完了予定）
 -
 ----
@@ -5855,9 +5855,9 @@ index e28bcb8..0000000
 -## 10. Reference
 -
 -- **正本ドキュメント**:
--  - docs/METRICS_CATALOG.md（D-001/D-010定義）
--  - docs/DASHBOARD_CARDS_CATALOG.md（Direction MVP Cards）
--  - docs/ROADMAP.md（CP3進捗）
+-  - docs/ui/METRICS_CATALOG.md（D-001/D-010定義）
+-  - docs/ui/DASHBOARD_CARDS_CATALOG.md（Direction MVP Cards）
+-  - docs/plan/ROADMAP.md（CP3進捗）
 -- **実装ファイル**:
 -  - /src/application/query/DashboardQueryService.ts
 -  - /components/direction-board/DirectionDashboard.tsx
@@ -6184,7 +6184,7 @@ index e81c899..0000000
 -## 6. docsログ保存先
 -
 -- **本REPORT**: `/docs/reports/REPORT_2025-12-27_RM-032.md`
--- **ROADMAP更新**: `/docs/ROADMAP.md` （RM-032完了ログ追記予定）
+-- **ROADMAP更新**: `/docs/plan/ROADMAP.md` （RM-032完了ログ追記予定）
 -
 ----
 -
@@ -6218,8 +6218,8 @@ index e81c899..0000000
 -
 -### ✅ 完了項目
 -
--- [x] docs/METRICS_CATALOG.md にP-001/P-010/P-020定義追加（事前完了）
--- [x] docs/DASHBOARD_CARDS_CATALOG.md にSupport MVPカード追加（事前完了）
+-- [x] docs/ui/METRICS_CATALOG.md にP-001/P-010/P-020定義追加（事前完了）
+-- [x] docs/ui/DASHBOARD_CARDS_CATALOG.md にSupport MVPカード追加（事前完了）
 -- [x] DashboardQueryService に `calculateSupportKPIs()` 実装
 -- [x] P-001: Assigned Clients Count 実装
 -- [x] P-010: Overdue Tasks Count 実装（D-010ロジック流用）
@@ -6609,7 +6609,7 @@ index 2240ebd..0000000
 -## 6. docsログ保存先
 -
 -- **本REPORT**: `/docs/reports/REPORT_2025-12-27_RM-033.md`
--- **ROADMAP更新**: `/docs/ROADMAP.md` （RM-033完了ログ追記予定）
+-- **ROADMAP更新**: `/docs/plan/ROADMAP.md` （RM-033完了ログ追記予定）
 -
 ----
 -
@@ -6642,8 +6642,8 @@ index 2240ebd..0000000
 -
 -### ✅ 完了項目
 -
--- [x] docs/METRICS_CATALOG.md にC-001/C-010定義追加
--- [x] docs/DASHBOARD_CARDS_CATALOG.md にClient MVPカード追加
+-- [x] docs/ui/METRICS_CATALOG.md にC-001/C-010定義追加
+-- [x] docs/ui/DASHBOARD_CARDS_CATALOG.md にClient MVPカード追加
 -- [x] utils/clientData.ts に `getAllContent()` 関数追加
 -- [x] DashboardQueryService に `calculateClientKPIs()` 実装
 -- [x] C-001: Pending Approvals Count 実装
@@ -7013,8 +7013,8 @@ index 0025570..0000000
 -## 7. docsログ保存先
 -
 -- **本REPORT**: `/docs/reports/REPORT_2025-12-27_RM-034.md`
--- **ROADMAP更新**: `/docs/ROADMAP.md` （RM-034完了ログ追記予定）
--- **DASHBOARD_CARDS_CATALOG更新**: `/docs/DASHBOARD_CARDS_CATALOG.md` （RM-034実施内容記録済み）
+-- **ROADMAP更新**: `/docs/plan/ROADMAP.md` （RM-034完了ログ追記予定）
+-- **DASHBOARD_CARDS_CATALOG更新**: `/docs/ui/DASHBOARD_CARDS_CATALOG.md` （RM-034実施内容記録済み）
 -
 ----
 -
@@ -7172,7 +7172,7 @@ index 0025570..0000000
 -
 -- **実装**: DashboardQueryService の approvalStats は urgent/overdue を常に0で返す
 -- **理由**: ClientApproval に deadline フィールドが存在しないため、期限ベース計算が不可
--- **docs注記**: docs/METRICS_CATALOG.md に「D-002/D-003: TBD（期限フィールド未定義のため暫定0）」と明記
+-- **docs注記**: docs/ui/METRICS_CATALOG.md に「D-002/D-003: TBD（期限フィールド未定義のため暫定0）」と明記
 -
 -### KPIReports.tsx分離
 -
@@ -7226,8 +7226,8 @@ index 8b4561d..0000000
 -- OrganizationQueryService 未実装
 -
 -**対応内容**:
--- docs/METRICS_CATALOG.md に Executive KPI（E-001〜E-040）定義追加
--- docs/DASHBOARD_CARDS_CATALOG.md に Executive cards棚卸し追加
+-- docs/ui/METRICS_CATALOG.md に Executive KPI（E-001〜E-040）定義追加
+-- docs/ui/DASHBOARD_CARDS_CATALOG.md に Executive cards棚卸し追加
 -- src/application/query/OrganizationQueryService.ts 新設
 -- KPIReports.tsx の loadOrganizationMetrics() を OrganizationQueryService経由に変更
 -- UI→Infrastructure直import禁止（Application層経由のみ）
@@ -7239,7 +7239,7 @@ index 8b4561d..0000000
 -
 -### 2.1 docs先行更新
 -
--#### docs/METRICS_CATALOG.md（Section 7追加）
+-#### docs/ui/METRICS_CATALOG.md（Section 7追加）
 -
 -| Metric ID | Name | Definition | Type | Implementation |
 -|-----------|------|------------|------|----------------|
@@ -7258,7 +7258,7 @@ index 8b4561d..0000000
 -- E-001〜E-040をOrganizationQueryService.calculateOrganizationKPIs()で実装
 -- E-050/E-070はDefer（定義未確定、ハードコード維持）
 -
--#### docs/DASHBOARD_CARDS_CATALOG.md（Executive セクション追加）
+-#### docs/ui/DASHBOARD_CARDS_CATALOG.md（Executive セクション追加）
 -
 -**現状分析**:
 -
@@ -7282,7 +7282,7 @@ index 8b4561d..0000000
 -
 -**Step A範囲**: KPIReports.tsx のみ（ExecutiveDashboard.tsx は Step B提案）
 -
--#### docs/ROADMAP.md（RM-ORG-001セクション追加）
+-#### docs/plan/ROADMAP.md（RM-ORG-001セクション追加）
 -
 -```markdown
 -## RM-ORG-001 — OrganizationQueryService（Executive 全社KPI正本化）
@@ -7299,9 +7299,9 @@ index 8b4561d..0000000
 -- OrganizationQueryService 未実装
 -
 -### Step 0: docs先行更新
--- ✅ docs/METRICS_CATALOG.md に Executive KPI（E-xxx）定義追加完了
--- ✅ docs/DASHBOARD_CARDS_CATALOG.md に Executive cards棚卸し完了
--- ✅ docs/ROADMAP.md に RM-ORG-001開始追記完了（本項目）
+-- ✅ docs/ui/METRICS_CATALOG.md に Executive KPI（E-xxx）定義追加完了
+-- ✅ docs/ui/DASHBOARD_CARDS_CATALOG.md に Executive cards棚卸し完了
+-- ✅ docs/plan/ROADMAP.md に RM-ORG-001開始追記完了（本項目）
 -
 -### Step A: 実装（UI不変）
 -- ✅ src/application/query/OrganizationQueryService.ts 新設完了
@@ -7313,10 +7313,10 @@ index 8b4561d..0000000
 -- ⏸️ 不要カード削除/グラフ化提案予定
 -
 -### Reference
--- docs/METRICS_CATALOG.md（Executive KPI追加）
--- docs/DASHBOARD_CARDS_CATALOG.md（Executive cards棚卸し）
--- docs/OWNERSHIP_MODEL.md（全社可視範囲: Executive role）
--- docs/CODING_STANDARDS.md（UI集計禁止）
+-- docs/ui/METRICS_CATALOG.md（Executive KPI追加）
+-- docs/ui/DASHBOARD_CARDS_CATALOG.md（Executive cards棚卸し）
+-- docs/ssot/ownership/OWNERSHIP_MODEL.md（全社可視範囲: Executive role）
+-- docs/architecture/CODING_STANDARDS.md（UI集計禁止）
 -```
 -
 ----
@@ -7329,7 +7329,7 @@ index 8b4561d..0000000
 -// OrganizationQueryService — Executive全社KPI Query統一SSOT
 -// Mode A: RM-ORG-001（Executive KPI正本化）
 -// Last updated: 2025-12-28
--// Reference: docs/METRICS_CATALOG.md Section 7（Executive KPIs）
+-// Reference: docs/ui/METRICS_CATALOG.md Section 7（Executive KPIs）
 -
 -export interface OrganizationQueryInput {
 -  now?: Date; // デフォルト: new Date()
@@ -7644,9 +7644,9 @@ index 8b4561d..0000000
 -
 -| ドキュメント | 保存先 | Status |
 -|------------|--------|--------|
--| **Execution Log** | docs/ROADMAP.md（RM-ORG-001セクション） | ✅ 更新済み |
--| **Executive KPI定義** | docs/METRICS_CATALOG.md（Section 7） | ✅ 作成済み |
--| **Executive cards棚卸し** | docs/DASHBOARD_CARDS_CATALOG.md（Executive セクション） | ✅ 作成済み |
+-| **Execution Log** | docs/plan/ROADMAP.md（RM-ORG-001セクション） | ✅ 更新済み |
+-| **Executive KPI定義** | docs/ui/METRICS_CATALOG.md（Section 7） | ✅ 作成済み |
+-| **Executive cards棚卸し** | docs/ui/DASHBOARD_CARDS_CATALOG.md（Executive セクション） | ✅ 作成済み |
 -| **完了レポート** | docs/reports/REPORT_2025-12-28_RM-ORG-001_StepA.md | ✅ 本ファイル |
 -
 ----
@@ -7753,7 +7753,7 @@ index 8b4561d..0000000
 -- ✅ CLIENT_STAGEの定義変更に自動追従
 -- ✅ TypeScript型整合性保証（Record<ClientStage, number>）
 -
--#### docs/METRICS_CATALOG.md（E-001/E-002注記追加）
+-#### docs/ui/METRICS_CATALOG.md（E-001/E-002注記追加）
 -
 -**追加内容**:
 -```markdown
@@ -7798,7 +7798,7 @@ index 8b4561d..0000000
 -**Hotfix完了内容**:
 -- ✅ OrganizationQueryService.ts stageDistribution初期化をSSOT動的生成に変更
 -- ✅ SSOT未定義キー参照削除（CONTACTED/NEGOTIATING/CANCELLED）
--- ✅ docs/METRICS_CATALOG.md E-001/E-002注記追加
+-- ✅ docs/ui/METRICS_CATALOG.md E-001/E-002注記追加
 -- ✅ 全Gate PASS維持
 -
 -**効果**:
@@ -7852,7 +7852,7 @@ index 0e89500..0000000
 -
 -## 2. docs先行更新
 -
--### 2.1 docs/ROADMAP.md更新
+-### 2.1 docs/plan/ROADMAP.md更新
 -
 -```markdown
 -### Step B: 実装（UI差し替え）
@@ -7862,7 +7862,7 @@ index 0e89500..0000000
 -- **B3**: グラフ追加（MRR確定vs見込み、Stage distribution）
 -```
 -
--### 2.2 docs/DASHBOARD_CARDS_CATALOG.md更新
+-### 2.2 docs/ui/DASHBOARD_CARDS_CATALOG.md更新
 -
 -```markdown
 -#### 提案リスト（RM-ORG-001 Step B）
@@ -8133,9 +8133,9 @@ index 0e89500..0000000
 -
 -| ドキュメント | 保存先 | Status |
 -|------------|--------|--------|
--| **Execution Log** | docs/ROADMAP.md（RM-ORG-001セクション） | ✅ 更新済み |
--| **Executive KPI定義** | docs/METRICS_CATALOG.md（Section 7） | ✅ Step A作成済み |
--| **Executive cards棚卸し** | docs/DASHBOARD_CARDS_CATALOG.md（Executive セクション） | ✅ Step B更新済み |
+-| **Execution Log** | docs/plan/ROADMAP.md（RM-ORG-001セクション） | ✅ 更新済み |
+-| **Executive KPI定義** | docs/ui/METRICS_CATALOG.md（Section 7） | ✅ Step A作成済み |
+-| **Executive cards棚卸し** | docs/ui/DASHBOARD_CARDS_CATALOG.md（Executive セクション） | ✅ Step B更新済み |
 -| **Step A完了レポート** | docs/reports/REPORT_2025-12-28_RM-ORG-001_StepA.md | ✅ 作成済み |
 -| **Step B完了レポート** | docs/reports/REPORT_2025-12-28_RM-ORG-001_StepB.md | ✅ 本ファイル |
 -
@@ -8311,7 +8311,7 @@ index 6783095..0000000
 -// Visibility & Permission rules (Single Implementation Point)
 -// Mode A: RM-012
 -// Last updated: 2025-12-27
--// Reference: docs/OWNERSHIP_MODEL.md
+-// Reference: docs/ssot/ownership/OWNERSHIP_MODEL.md
 -
 -import { MEMBER_ROLE, type MemberRole } from '../../shared/domain/constants/memberRole';
 -import type { ClientBasicInfo } from '../../../utils/clientData';
@@ -8482,7 +8482,7 @@ index 3380c66..0000000
 -// DashboardQueryService — Dashboard Query統一SSOT
 -// Mode A: CP3_QUERY_UNIFICATION (RM-030〜034) + CP4_ALERTS (RM-040)
 -// Last updated: 2025-12-27
--// Reference: docs/METRICS_CATALOG.md, docs/OWNERSHIP_MODEL.md, docs/ALERTS_AND_NOTIFICATIONS.md
+-// Reference: docs/ui/METRICS_CATALOG.md, docs/ssot/ownership/OWNERSHIP_MODEL.md, docs/ui/ALERTS_AND_NOTIFICATIONS.md
 -
 -import { MEMBER_ROLE, type MemberRole } from '../../shared/domain/constants/memberRole';
 -import { CLIENT_STAGE, type ClientStage } from '../../modules/clients/domain/constants/status';
@@ -9019,7 +9019,7 @@ index 5c77826..0000000
 -// OrganizationQueryService — Executive全社KPI Query統一SSOT
 -// Mode A: RM-ORG-001（Executive KPI正本化）
 -// Last updated: 2025-12-28
--// Reference: docs/METRICS_CATALOG.md Section 7（Executive KPIs）
+-// Reference: docs/ui/METRICS_CATALOG.md Section 7（Executive KPIs）
 -
 -import { CLIENT_STAGE, type ClientStage } from '../../modules/clients/domain/constants/status';
 -import type { ClientBasicInfo } from '../../../utils/clientData';

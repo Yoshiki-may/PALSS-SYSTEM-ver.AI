@@ -1,6 +1,7 @@
 // Mock Database for testing cross-account data sharing
 import { storage, STORAGE_KEYS } from './storage';
 import { getDataMode } from './supabase';
+import { assertNotSupabaseMode } from '../core/guards/assertDataMode';
 import { CLIENT_STAGE, type ClientStage, type ClientEventType } from '../core/modules/clients/domain/constants/status';
 import { MEMBER_ROLE, type MemberRole } from '../core/shared/domain/constants/memberRole';
 
@@ -37,7 +38,10 @@ export interface Client {
   notes?: string;
   salesRepId?: string;
   directionRepId?: string;
+  editorRepId?: string;
+  creatorRepId?: string;
   supportRepId?: string;
+  directionChangeCount?: number;
 }
 
 export interface ClientEvent {
@@ -195,6 +199,7 @@ export const MOCK_USERS: User[] = [
 
 // Initialize mock database
 export function initializeMockDatabase() {
+  assertNotSupabaseMode('initializeMockDatabase');
   // 🔧 常に最新のMOCK_USERSをstorageに保存（既存データを上書き）
   storage.set(STORAGE_KEYS.TEAM_MEMBERS, MOCK_USERS);
 
@@ -306,6 +311,7 @@ export function getAllUsers(): User[] {
 
 // Add new client
 export function addClient(client: Omit<Client, 'id' | 'createdAt' | 'updatedAt'>): Client {
+  assertNotSupabaseMode('addClient (mock)');
   const clients = getAllClients();
   const newClient: Client = {
     ...client,
@@ -321,6 +327,7 @@ export function addClient(client: Omit<Client, 'id' | 'createdAt' | 'updatedAt'>
 
 // Update client
 export function updateClient(clientId: string, updates: Partial<Client>): Client | null {
+  assertNotSupabaseMode('updateClient (mock)');
   const clients = getAllClients();
   const index = clients.findIndex(c => c.id === clientId);
   if (index === -1) return null;
@@ -336,6 +343,7 @@ export function updateClient(clientId: string, updates: Partial<Client>): Client
 
 // Delete client
 export function deleteClient(clientId: string): boolean {
+  assertNotSupabaseMode('deleteClient (mock)');
   const clients = getAllClients();
   const filtered = clients.filter(c => c.id !== clientId);
   if (filtered.length === clients.length) return false;
@@ -357,6 +365,7 @@ export function getAllContracts(): Contract[] {
 
 // Add new contract
 export function addContract(contract: Omit<Contract, 'id' | 'createdAt' | 'updatedAt'>): Contract {
+  assertNotSupabaseMode('addContract (mock)');
   const contracts = getAllContracts();
   const newContract: Contract = {
     ...contract,
@@ -371,6 +380,7 @@ export function addContract(contract: Omit<Contract, 'id' | 'createdAt' | 'updat
 
 // Update contract
 export function updateContract(contractId: string, updates: Partial<Contract>): Contract | null {
+  assertNotSupabaseMode('updateContract (mock)');
   const contracts = getAllContracts();
   const index = contracts.findIndex(c => c.id === contractId);
   if (index === -1) return null;
@@ -386,6 +396,7 @@ export function updateContract(contractId: string, updates: Partial<Contract>): 
 
 // Delete contract
 export function deleteContract(contractId: string): boolean {
+  assertNotSupabaseMode('deleteContract (mock)');
   const contracts = getAllContracts();
   const filtered = contracts.filter(c => c.id !== contractId);
   if (filtered.length === contracts.length) return false;

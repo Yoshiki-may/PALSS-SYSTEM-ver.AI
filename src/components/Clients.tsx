@@ -26,6 +26,7 @@ import {
 import { AddClientModal, NewClientData } from './AddClientModal';
 import { getAllClients, ClientData, getSalesActionTasks, getNextAction, addClient } from '../utils/clientData';
 import { getCurrentUser } from '../utils/mockDatabase';
+import { getDataMode } from '../utils/supabase';
 import { addContract } from '../utils/contractData';
 import { 
   getContractStatusLabel, 
@@ -133,6 +134,7 @@ export function Clients({ onClientSelect }: ClientsProps) {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [showAddModal, setShowAddModal] = useState(false);
   const [scope, setScope] = useState<'mine' | 'team'>('mine');
+  const dataMode = getDataMode();
   
   // 共通データから取得して変換（常に最新のデータを取得）
   const [clientsList, setClientsList] = useState<Client[]>([]);
@@ -150,7 +152,7 @@ export function Clients({ onClientSelect }: ClientsProps) {
       
       // scopeに応じてフィルタリング
       let displayClients;
-      if (scope === 'mine') {
+      if (scope === 'mine' && dataMode !== 'supabase') {
         // MyClients: 担当者フィルタリング
         displayClients = currentUser 
           ? allClients.filter(client => {
@@ -433,12 +435,12 @@ export function Clients({ onClientSelect }: ClientsProps) {
   const currentUser = getCurrentUser();
   
   // scopeに応じて表示対象を決定
-  const relevantClientsData = scope === 'mine' && currentUser
-    ? allClientsData.filter(client => 
+  const relevantClientsData = scope === 'mine' && currentUser && dataMode !== 'supabase'
+    ? allClientsData.filter(client => (
         client.assignedTo === currentUser.id ||
         client.salesRepId === currentUser.id ||
         client.directionRepId === currentUser.id
-      )
+      ))
     : allClientsData;
 
   const pipelineStats = {
