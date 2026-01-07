@@ -178,7 +178,7 @@ export const CLIENT_EVENT_TYPE = {
   DIRECTION_OWNER_CHANGED: "direction-owner-changed",
   SUPPORT_OWNER_CHANGED: "support-owner-changed", // RM-020: CP2_SCHEMA_LINKAGE
   AI_URL_ISSUED: "ai-url-issued",
-  OUTBOX_PROCESSED: "outbox-processed",
+  HEARING_COMPLETED: "hearing-completed",
   PROPOSAL_READY: "proposal-ready",
 } as const;
 
@@ -191,7 +191,7 @@ export const CLIENT_EVENT_TYPE_LABELS: Record<string, string> = {
   [CLIENT_EVENT_TYPE.DIRECTION_OWNER_CHANGED]: "ディレクション担当変更",
   [CLIENT_EVENT_TYPE.SUPPORT_OWNER_CHANGED]: "サポート担当変更", // RM-020: CP2_SCHEMA_LINKAGE
   [CLIENT_EVENT_TYPE.AI_URL_ISSUED]: "PALSS AI URL発行",
-  [CLIENT_EVENT_TYPE.OUTBOX_PROCESSED]: "アウトボックス処理完了",
+  [CLIENT_EVENT_TYPE.HEARING_COMPLETED]: "ヒアリング完了",
   [CLIENT_EVENT_TYPE.PROPOSAL_READY]: "提案資料準備完了",
 };
 

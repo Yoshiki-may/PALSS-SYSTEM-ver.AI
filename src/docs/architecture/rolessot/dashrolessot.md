@@ -2,6 +2,9 @@ PALSS SYSTEM — Dashboards / Assignments / Authority SSOT（確定版 v1.0）
 
 Last updated: 2026-01-06 (JST)
 Status: Final（Supabase実装→安定後にUI/UX改善へ）
+イベントtypeの正本は src/docs/ssot/events/SSOT_EVENT_CATALOG.md（DB実測）とする。
+本書の記述が矛盾する場合は Event Catalog を優先する。
+
 
 1. 目的
 
@@ -207,8 +210,8 @@ event_type text NULL（推奨：可読ラベルとして入れる）
 
 “重要操作（アサイン/承認/ユーザー作成等）”は必ず client_events に残す
 
-type は enum のため、利用する値（例：direction-changed 等）は enumに存在することが前提
-→ 実装時に enum 許可値を棚卸しし、不足なら追加する
+type は enum のため、利用する値は SSOT Event Catalog（CONFIRMED）に列挙されたものに限る（例：direction-owner-changed）。
+※ DBには過去の誤追加による未承認typeが存在し得るが、現行運用では使用禁止（INSERTはDBトリガーで拒否）。
 
 8. User SSOT GATE（supportのみがrole指定でユーザー作成）
 8.1 ゴール（確定）

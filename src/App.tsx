@@ -3,7 +3,6 @@ import { useState, useEffect } from 'react';
 // Layout components
 import { Header } from './components/Header_Complete';
 import { TwoLayerSidebar } from './components/sidebar/TwoLayerSidebar';
-import { QAPanel } from './components/dev/QAPanel';
 
 // Utils and initialization
 import { initializeOnce } from './utils/seedInitializer';
@@ -214,7 +213,6 @@ export default function App() {
   const isDev = import.meta.env.DEV;
 
   // DEV: QAパネル表示状態
-  const [showQAPanel, setShowQAPanel] = useState(false);
   
   const applyUserRole = (role: typeof userRole) => {
     setUserRole(role);
@@ -386,16 +384,11 @@ export default function App() {
         setIsMaximized(false);
       }
       
-      // DEV: Ctrl+Shift+D でQAパネルを表示/非表示（Mockのみ）
-      if (isDev && dataMode === 'mock' && e.ctrlKey && e.shiftKey && e.key === 'D') {
-        e.preventDefault();
-        setShowQAPanel(prev => !prev);
-      }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isMaximized, dataMode]);
+  }, [isMaximized]);
 
   // AI SYSTEMへの遷移イベントリスナー
   useEffect(() => {
@@ -1210,19 +1203,6 @@ export default function App() {
         </div>
       )}
       <ToastContainer />
-      {/* DEV: QAパネル */}
-      {isDev && dataMode === 'mock' && showQAPanel && (
-        <QAPanel 
-          isOpen={showQAPanel} 
-          onClose={() => setShowQAPanel(false)}
-          currentBoard={currentBoard}
-          currentView={currentView}
-          onNavigate={(board, view) => {
-            setCurrentBoard(board);
-            setCurrentView(view);
-          }}
-        />
-      )}
     </div>
   );
 }

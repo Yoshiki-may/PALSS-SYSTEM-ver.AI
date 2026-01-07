@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { getClientsRepo } from '../../core/repos/clients';
+import { getClientsRepo } from '../../core/main/di/appContainer';
 import type { DirectionChangeRequest, VisibleClient } from '../../core/repos/clients/ClientsRepo';
 import { getCurrentUserSSOT } from '../../core/auth/getCurrentUserSSOT';
 import { getAllTeamMembers, getCurrentUser } from '../../utils/mockDatabase';
 import type { User } from '../../utils/mockDatabase';
 import { MEMBER_ROLE } from '../../core/shared/domain/constants/memberRole';
 import { useClientOpsUsecases } from '../../core/modules/clients/adapters/controllers/useClientOpsUsecases';
+import { CLIENT_EVENT_TYPE } from '../../core/modules/clients/domain/constants/status';
 
 const shouldShowOpsPanel = (role: string | null): boolean => {
   const params = new URLSearchParams(window.location.search);
@@ -35,6 +36,7 @@ export function OpsDevPanel() {
     assignDirectionDirect,
     requestDirectionChange,
     approveDirectionChange,
+    rejectDirectionChange,
     assignEditorCreator,
   } = useClientOpsUsecases();
 
@@ -172,7 +174,11 @@ export function OpsDevPanel() {
     setIsBusy(true);
     setLastError(null);
     try {
-      await approveDirectionChange({ requestId, decision, actorId });
+      if (decision === 'approved') {
+        await approveDirectionChange({ requestId, actorId });
+      } else {
+        await rejectDirectionChange({ requestId, actorId });
+      }
       await refresh();
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
@@ -207,6 +213,9 @@ export function OpsDevPanel() {
 
       <div className="space-y-3">
         <div className="text-xs font-semibold text-foreground">Sales: Direction変更</div>
+        <div className="text-xs text-muted-foreground">
+          event: {CLIENT_EVENT_TYPE.DIRECTION_OWNER_CHANGED}
+        </div>
         <div className="grid grid-cols-1 gap-2">
           <select
             value={selectedClientId}

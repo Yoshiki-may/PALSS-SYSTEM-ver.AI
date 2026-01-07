@@ -19,7 +19,7 @@ import type { ActorId } from '../core/shared/domain/types/actor';
 import { normalizeTask, normalizeApproval, touchTask, touchApproval, normalizeTasks, normalizeApprovals } from './dataMigration';
 // Phase 9.3: Repository経由でデータ取得
 import { getTaskRepository, getApprovalRepository, getNotificationRepository, getClientRepository } from '../repositories';
-import { getClientsRepo } from '../core/repos/clients';
+import { getClientsRepo } from '../core/main/di/appContainer';
 import { getCurrentAuthUser } from './auth';
 import { getCurrentProfile } from './userProfile';
 import { createClientEvent } from '../types/event';

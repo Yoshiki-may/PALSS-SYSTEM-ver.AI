@@ -2,6 +2,7 @@
 // UIの見た目を変えず、データ配線のための状態管理
 
 import { storage, STORAGE_KEYS } from './storage';
+import { getDataMode as getSupabaseDataMode, setDataMode as setSupabaseDataMode } from './supabase';
 import { MEMBER_ROLE } from '../core/shared/domain/constants/memberRole';
 
 export interface AppState {
@@ -20,6 +21,7 @@ export interface AppState {
   currentBoard: string;
   
   // データモード（Mock / Supabase）
+  // NOTE: 正本は utils/supabase.ts に統一。ここは互換フィールド。
   dataMode: 'mock' | 'supabase';
   
   // その他のUI状態
@@ -114,12 +116,12 @@ export const setSelectedClientIdForBoard = (board: string, clientId: string | nu
 
 // データモードの取得
 export const getDataMode = (): 'mock' | 'supabase' => {
-  const state = getAppState();
-  return state.dataMode;
+  return getSupabaseDataMode();
 };
 
 // データモードの設定
 export const setDataMode = (mode: 'mock' | 'supabase'): boolean => {
+  setSupabaseDataMode(mode);
   return setAppState({ dataMode: mode });
 };
 

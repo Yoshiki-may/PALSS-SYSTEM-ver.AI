@@ -23,19 +23,30 @@ export class RequestDirectionChangeUsecase {
     directionRepId: string | null;
     actorId: string;
   }): Promise<DirectionChangeRequest> {
-    return this.repo.requestDirectionChange(params);
+    const directionRepId = params.directionRepId?.trim();
+    if (!directionRepId) {
+      throw new Error('DB: to_direction_rep_id NOT NULL');
+    }
+    return this.repo.createDirectionChangeRequest({
+      ...params,
+      directionRepId,
+    });
   }
 }
 
 export class ApproveDirectionChangeUsecase {
   constructor(private repo: ClientsRepo) {}
 
-  async execute(params: {
-    requestId: string;
-    decision: 'approved' | 'rejected';
-    actorId: string;
-  }): Promise<void> {
-    await this.repo.decideDirectionChangeRequest(params);
+  async execute(params: { requestId: string; actorId: string }): Promise<void> {
+    await this.repo.approveDirectionChangeRequest(params);
+  }
+}
+
+export class RejectDirectionChangeUsecase {
+  constructor(private repo: ClientsRepo) {}
+
+  async execute(params: { requestId: string; actorId: string }): Promise<void> {
+    await this.repo.rejectDirectionChangeRequest(params);
   }
 }
 

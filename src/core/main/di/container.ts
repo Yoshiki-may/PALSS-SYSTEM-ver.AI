@@ -9,6 +9,9 @@ import type { IClientEventRepository } from '../../modules/clients/application/p
 import { ClientUsecase } from '../../modules/clients/application/usecases/ClientUsecase';
 import { LocalStorageClientEventRepository } from '../../infrastructure/persistence/localStorage/LocalStorageClientEventRepository';
 import { LocalStorageClientRepository } from '../../infrastructure/persistence/localStorage/LocalStorageClientRepository';
+import { SupabaseClientEventRepository } from '../../infrastructure/persistence/supabase/SupabaseClientEventRepository';
+import { SupabaseClientRepository } from '../../infrastructure/persistence/supabase/SupabaseClientRepository';
+import { getDataMode } from '../../../utils/supabase';
 
 /**
  * DI Container
@@ -32,19 +35,11 @@ class Container {
    */
   getClientEventRepository(): IClientEventRepository {
     if (!this.clientEventRepo) {
-      // 環境変数で切り替え可能にする（将来）
-      const mode = this.getDataMode();
-      
-      switch (mode) {
-        case 'localStorage':
-        default:
-          this.clientEventRepo = new LocalStorageClientEventRepository();
-          break;
-        // 将来の拡張
-        // case 'supabase':
-        //   this.clientEventRepo = new SupabaseClientEventRepository();
-        //   break;
-      }
+      const mode = getDataMode();
+      this.clientEventRepo =
+        mode === 'supabase'
+          ? new SupabaseClientEventRepository()
+          : new LocalStorageClientEventRepository();
     }
     
     return this.clientEventRepo;
@@ -55,18 +50,11 @@ class Container {
    */
   getClientRepository(): IClientRepository {
     if (!this.clientRepo) {
-      const mode = this.getDataMode();
-      
-      switch (mode) {
-        case 'localStorage':
-        default:
-          this.clientRepo = new LocalStorageClientRepository();
-          break;
-        // 将来の拡張
-        // case 'supabase':
-        //   this.clientRepo = new SupabaseClientRepository();
-        //   break;
-      }
+      const mode = getDataMode();
+      this.clientRepo =
+        mode === 'supabase'
+          ? new SupabaseClientRepository()
+          : new LocalStorageClientRepository();
     }
     
     return this.clientRepo;
@@ -84,19 +72,6 @@ class Container {
     }
     
     return this.clientUsecase;
-  }
-
-  /**
-   * データモードを取得（環境変数 or localStorage設定）
-   */
-  private getDataMode(): 'localStorage' | 'supabase' {
-    // 環境変数チェック（将来）
-    // if (import.meta.env.VITE_DATA_MODE === 'supabase') {
-    //   return 'supabase';
-    // }
-    
-    // デフォルトはlocalStorage
-    return 'localStorage';
   }
 
   /**

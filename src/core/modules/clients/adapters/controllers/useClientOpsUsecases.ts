@@ -6,6 +6,7 @@ import {
   getAssignDirectionDirectUsecase,
   getRequestDirectionChangeUsecase,
   getApproveDirectionChangeUsecase,
+  getRejectDirectionChangeUsecase,
   getAssignEditorCreatorUsecase,
 } from '../../../../main/di/clientsOpsContainer';
 
@@ -13,6 +14,7 @@ export function useClientOpsUsecases() {
   const assignDirectionDirectUsecase = useMemo(() => getAssignDirectionDirectUsecase(), []);
   const requestDirectionChangeUsecase = useMemo(() => getRequestDirectionChangeUsecase(), []);
   const approveDirectionChangeUsecase = useMemo(() => getApproveDirectionChangeUsecase(), []);
+  const rejectDirectionChangeUsecase = useMemo(() => getRejectDirectionChangeUsecase(), []);
   const assignEditorCreatorUsecase = useMemo(() => getAssignEditorCreatorUsecase(), []);
 
   const assignDirectionDirect = useCallback(
@@ -30,10 +32,17 @@ export function useClientOpsUsecases() {
   );
 
   const approveDirectionChange = useCallback(
-    async (params: { requestId: string; decision: 'approved' | 'rejected'; actorId: string }) => {
+    async (params: { requestId: string; actorId: string }) => {
       await approveDirectionChangeUsecase.execute(params);
     },
     [approveDirectionChangeUsecase]
+  );
+
+  const rejectDirectionChange = useCallback(
+    async (params: { requestId: string; actorId: string }) => {
+      await rejectDirectionChangeUsecase.execute(params);
+    },
+    [rejectDirectionChangeUsecase]
   );
 
   const assignEditorCreator = useCallback(
@@ -47,6 +56,7 @@ export function useClientOpsUsecases() {
     assignDirectionDirect,
     requestDirectionChange,
     approveDirectionChange,
+    rejectDirectionChange,
     assignEditorCreator,
   };
 }

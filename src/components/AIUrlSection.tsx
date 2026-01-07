@@ -3,6 +3,7 @@ import { Sparkles, ExternalLink, Copy, Check, Clock, AlertCircle } from 'lucide-
 import { buildAIUrlGeneratedAtKey, buildLegacyAIUrlGeneratedAtKey } from '../core/infrastructure/persistence/localStorage/storageKeyBuilders';
 import { getSupabaseClient } from '../utils/supabase';
 import { getPublicAppBaseUrl } from '../utils/publicAppUrl';
+import { CLIENT_STAGE } from '../core/modules/clients/domain/constants/status';
 
 interface AIUrlSectionProps {
   clientId: string;
@@ -26,7 +27,7 @@ export function AIUrlSection({ clientId, clientStage, onGenerateAIUrl }: AIUrlSe
   const [isLoadingPortal, setIsLoadingPortal] = useState(false);
 
   const isHearingCompleted = useMemo(
-    () => clientStage === 'hearing-completed' || (portal?.submission_count ?? 0) >= 1,
+    () => clientStage === CLIENT_STAGE.HEARING_COMPLETED || (portal?.submission_count ?? 0) >= 1,
     [clientStage, portal?.submission_count]
   );
 

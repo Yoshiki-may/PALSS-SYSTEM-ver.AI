@@ -2,9 +2,11 @@
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import "./index.css";
+import { initializeAppContainer } from "./core/main/di/appContainer";
 
 // エラーハンドリングを追加
 try {
+  initializeAppContainer();
   const rootElement = document.getElementById("root");
   if (!rootElement) {
     throw new Error("Root element not found");

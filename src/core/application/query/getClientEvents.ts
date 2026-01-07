@@ -3,9 +3,7 @@
 // Mode A Hotfix: CP4B 1-1 依存方向修正（UI→Infra直import排除）
 
 import type { ClientEvent } from '../../modules/clients/domain/entities/clientEvent';
-import { LocalStorageClientEventRepository } from '../../infrastructure/persistence/localStorage/LocalStorageClientEventRepository';
-import { SupabaseClientEventRepository } from '../../infrastructure/persistence/supabase/SupabaseClientEventRepository';
-import { getDataMode } from '../../../utils/supabase';
+import { getClientEventRepository } from '../../main/di/appContainer';
 
 /**
  * 全ClientEventを取得
@@ -21,10 +19,5 @@ import { getDataMode } from '../../../utils/supabase';
  * @returns Promise<ClientEvent[]> 全ClientEvent（日付昇順）
  */
 export async function getClientEvents(): Promise<ClientEvent[]> {
-  const mode = getDataMode();
-  const repository =
-    mode === 'supabase'
-      ? new SupabaseClientEventRepository()
-      : new LocalStorageClientEventRepository();
-  return repository.getAll();
+  return getClientEventRepository().getAll();
 }

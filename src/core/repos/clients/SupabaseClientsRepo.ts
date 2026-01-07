@@ -23,18 +23,37 @@ const mapClientRow = (row: Record<string, any>): VisibleClient => {
 };
 
 const mapDirectionRequestRow = (row: Record<string, any>): DirectionChangeRequest => {
+  const toDirectionRepId = row.to_direction_rep_id ?? null;
+  const approvedBy = row.approved_by ?? null;
   return {
     id: row.id,
     clientId: row.client_id,
-    requestedDirectionRepId:
-      row.requested_direction_rep_id ?? row.direction_rep_id ?? null,
+    orgId: row.org_id ?? null,
+    requestedBy: row.requested_by ?? null,
+    fromDirectionRepId: row.from_direction_rep_id ?? null,
+    toDirectionRepId,
+    requestedDirectionRepId: toDirectionRepId,
     status: row.status,
-    requestedBy: row.requested_by ?? row.requested_by_id ?? null,
-    decidedBy: row.decided_by ?? row.decided_by_id ?? null,
+    approvedBy,
+    decidedBy: approvedBy,
     createdAt: row.created_at ?? null,
     decidedAt: row.decided_at ?? null,
   };
 };
+
+// Contract: src/docs/implementation/supabase/DIRECTION_CHANGE_REQUESTS_CONTRACT.md
+const DIRECTION_CHANGE_REQUEST_SELECT = [
+  'id',
+  'client_id',
+  'org_id',
+  'requested_by',
+  'from_direction_rep_id',
+  'to_direction_rep_id',
+  'status',
+  'approved_by',
+  'created_at',
+  'decided_at',
+].join(',');
 
 export class SupabaseClientsRepo implements ClientsRepo {
   private supabase = getSupabaseClient();
@@ -111,7 +130,7 @@ export class SupabaseClientsRepo implements ClientsRepo {
     if (error) throw error;
   }
 
-  async requestDirectionChange(params: {
+  async createDirectionChangeRequest(params: {
     clientId: string;
     directionRepId: string | null;
     actorId: string;
@@ -121,11 +140,10 @@ export class SupabaseClientsRepo implements ClientsRepo {
       .from('direction_change_requests')
       .insert({
         client_id: params.clientId,
-        requested_direction_rep_id: params.directionRepId,
         status: 'pending',
-        requested_by: params.actorId,
+        to_direction_rep_id: params.directionRepId,
       })
-      .select('*')
+      .select(DIRECTION_CHANGE_REQUEST_SELECT)
       .single();
     if (error) throw error;
     return mapDirectionRequestRow(data as Record<string, any>);
@@ -135,25 +153,30 @@ export class SupabaseClientsRepo implements ClientsRepo {
     if (!this.supabase) throw new Error('Supabase not configured');
     const { data, error } = await this.supabase
       .from('direction_change_requests')
-      .select('*')
+      .select(DIRECTION_CHANGE_REQUEST_SELECT)
       .eq('status', 'pending')
       .order('created_at', { ascending: true });
     if (error) throw error;
     return (data || []).map((row) => mapDirectionRequestRow(row as Record<string, any>));
   }
 
-  async decideDirectionChangeRequest(params: {
-    requestId: string;
-    decision: 'approved' | 'rejected';
-    actorId: string;
-  }): Promise<void> {
+  async approveDirectionChangeRequest(params: { requestId: string; actorId: string }): Promise<void> {
     if (!this.supabase) throw new Error('Supabase not configured');
     const { error } = await this.supabase
       .from('direction_change_requests')
       .update({
-        status: params.decision,
-        decided_by: params.actorId,
-        decided_at: new Date().toISOString(),
+        status: 'approved',
+      })
+      .eq('id', params.requestId);
+    if (error) throw error;
+  }
+
+  async rejectDirectionChangeRequest(params: { requestId: string; actorId: string }): Promise<void> {
+    if (!this.supabase) throw new Error('Supabase not configured');
+    const { error } = await this.supabase
+      .from('direction_change_requests')
+      .update({
+        status: 'rejected',
       })
       .eq('id', params.requestId);
     if (error) throw error;

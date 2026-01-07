@@ -20,9 +20,14 @@ export interface VisibleClient {
 export interface DirectionChangeRequest {
   id: string;
   clientId: string;
+  orgId?: string | null;
+  requestedBy?: string | null;
+  fromDirectionRepId?: string | null;
+  toDirectionRepId?: string | null;
   requestedDirectionRepId: string | null;
   status: 'pending' | 'approved' | 'rejected';
-  requestedBy?: string | null;
+  approvedBy?: string | null;
+  /** @deprecated use approvedBy */
   decidedBy?: string | null;
   createdAt?: string | null;
   decidedAt?: string | null;
@@ -41,15 +46,18 @@ export interface ClientsRepo {
     creatorRepId?: string | null;
     actorId: string;
   }): Promise<void>;
-  requestDirectionChange(params: {
+  createDirectionChangeRequest(params: {
     clientId: string;
     directionRepId: string | null;
     actorId: string;
   }): Promise<DirectionChangeRequest>;
   listPendingDirectionChangeRequests(): Promise<DirectionChangeRequest[]>;
-  decideDirectionChangeRequest(params: {
+  approveDirectionChangeRequest(params: {
     requestId: string;
-    decision: 'approved' | 'rejected';
+    actorId: string;
+  }): Promise<void>;
+  rejectDirectionChangeRequest(params: {
+    requestId: string;
     actorId: string;
   }): Promise<void>;
 }

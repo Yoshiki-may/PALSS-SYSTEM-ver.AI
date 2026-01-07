@@ -65,7 +65,7 @@ export class LocalFallbackClientsRepo implements ClientsRepo {
     storage.set(STORAGE_KEYS.CLIENTS, clients);
   }
 
-  async requestDirectionChange(params: {
+  async createDirectionChangeRequest(params: {
     clientId: string;
     directionRepId: string | null;
     actorId: string;
@@ -76,6 +76,8 @@ export class LocalFallbackClientsRepo implements ClientsRepo {
       id: crypto.randomUUID(),
       clientId: params.clientId,
       requestedDirectionRepId: params.directionRepId,
+      toDirectionRepId: params.directionRepId,
+      fromDirectionRepId: null,
       status: 'pending',
       requestedBy: params.actorId,
       createdAt: new Date().toISOString(),
@@ -92,18 +94,30 @@ export class LocalFallbackClientsRepo implements ClientsRepo {
     return requests.filter((request) => request.status === 'pending');
   }
 
-  async decideDirectionChangeRequest(params: {
-    requestId: string;
-    decision: 'approved' | 'rejected';
-    actorId: string;
-  }): Promise<void> {
-    assertNotSupabaseMode('decideDirectionChangeRequest (local)');
+  async approveDirectionChangeRequest(params: { requestId: string; actorId: string }): Promise<void> {
+    assertNotSupabaseMode('approveDirectionChangeRequest (local)');
     const requests = storage.get<DirectionChangeRequest[]>(REQUESTS_KEY) || [];
     const idx = requests.findIndex((request) => request.id === params.requestId);
     if (idx === -1) return;
     requests[idx] = {
       ...requests[idx],
-      status: params.decision,
+      status: 'approved',
+      approvedBy: params.actorId,
+      decidedBy: params.actorId,
+      decidedAt: new Date().toISOString(),
+    };
+    storage.set(REQUESTS_KEY, requests);
+  }
+
+  async rejectDirectionChangeRequest(params: { requestId: string; actorId: string }): Promise<void> {
+    assertNotSupabaseMode('rejectDirectionChangeRequest (local)');
+    const requests = storage.get<DirectionChangeRequest[]>(REQUESTS_KEY) || [];
+    const idx = requests.findIndex((request) => request.id === params.requestId);
+    if (idx === -1) return;
+    requests[idx] = {
+      ...requests[idx],
+      status: 'rejected',
+      approvedBy: params.actorId,
       decidedBy: params.actorId,
       decidedAt: new Date().toISOString(),
     };
