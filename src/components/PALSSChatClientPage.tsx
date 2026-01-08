@@ -12,6 +12,7 @@ export function PALSSChatClientPage() {
       legacyClientId: params.get('clientId') || '',
     };
   }, []);
+  const baseUrl = (import.meta.env.VITE_N8N_BASE_URL ?? 'https://n8n.3.114.125.86.nip.io').replace(/\/+$/, '');
 
   const [messages, setMessages] = useState<Array<{ role: 'user' | 'assistant'; content: string }>>([]);
   const [respondentName, setRespondentName] = useState('');
@@ -104,6 +105,8 @@ export function PALSSChatClientPage() {
             </div>
 
             <PALSSChat
+              token={token}
+              baseUrl={baseUrl}
               onMessagesChange={setMessages}
               footer={
                 <button

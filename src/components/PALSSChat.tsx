@@ -10,12 +10,15 @@ interface ChatCard {
 }
 
 interface PALSSChatProps {
+  token: string;
+  baseUrl: string;
   onMessagesChange?: (messages: Array<{ role: 'user' | 'assistant'; content: string }>) => void;
   footer?: ReactNode;
 }
 
-export function PALSSChat({ onMessagesChange, footer }: PALSSChatProps) {
+export function PALSSChat({ token, baseUrl, onMessagesChange, footer }: PALSSChatProps) {
   const [inputValue, setInputValue] = useState('');
+  const [isSending, setIsSending] = useState(false);
   const [isActive, setIsActive] = useState(false);
   const [messages, setMessages] = useState<Array<{ role: 'user' | 'assistant'; content: string }>>([]);
   const [currentTheme, setCurrentTheme] = useState<'light' | 'dark' | 'feminine' | 'palss'>('palss');
@@ -107,23 +110,52 @@ export function PALSSChat({ onMessagesChange, footer }: PALSSChatProps) {
     setInputValue('');
   };
 
-  const handleSendMessage = () => {
-    if (!inputValue.trim()) return;
+  const handleSendMessage = async () => {
+    if (!inputValue.trim() || isSending) return;
 
-    const newMessages = [...messages, { role: 'user' as const, content: inputValue }];
+    if (!isActive) setIsActive(true);
+
+    const userText = inputValue.trim();
+    const newMessages = [...messages, { role: 'user' as const, content: userText }];
     setMessages(newMessages);
     setInputValue('');
+    setIsSending(true);
 
-    // Simulate AI response
-    setTimeout(() => {
+    if (!token) {
       setMessages([
         ...newMessages,
-        {
-          role: 'assistant',
-          content: 'ありがとうございます。詳細をヒアリングさせていただきます。より具体的な情報を教えていただけますか？'
-        }
+        { role: 'assistant', content: 'URLの token がありません。リンクを再発行してください。' }
       ]);
-    }, 1000);
+      setIsSending(false);
+      return;
+    }
+
+    try {
+      const response = await fetch(`${baseUrl}/webhook/hearing-message`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token, message: userText }),
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(errorText || `Request failed with status ${response.status}`);
+      }
+
+      const data = await response.json();
+      setMessages([
+        ...newMessages,
+        { role: 'assistant', content: data.assistant }
+      ]);
+    } catch (error) {
+      console.error('[PALSSChat] send failed:', error);
+      setMessages([
+        ...newMessages,
+        { role: 'assistant', content: '通信に失敗しました。時間を置いて再度お試しください。' }
+      ]);
+    } finally {
+      setIsSending(false);
+    }
   };
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
@@ -179,6 +211,7 @@ export function PALSSChat({ onMessagesChange, footer }: PALSSChatProps) {
               />
               <button
                 onClick={handleSendMessage}
+                disabled={!inputValue.trim() || isSending}
                 className="absolute right-2 w-10 h-10 rounded-full bg-foreground/90 backdrop-blur-sm text-background flex items-center justify-center hover:bg-foreground transition-colors shadow-md"
               >
                 <Send className="w-4 h-4" />
@@ -283,7 +316,7 @@ export function PALSSChat({ onMessagesChange, footer }: PALSSChatProps) {
               />
               <button
                 onClick={handleSendMessage}
-                disabled={!inputValue.trim()}
+                disabled={!inputValue.trim() || isSending}
                 className="absolute right-2 w-10 h-10 rounded-full bg-foreground text-background flex items-center justify-center hover:bg-foreground/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Send className="w-4 h-4" />

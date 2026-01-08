@@ -1,0 +1,77 @@
+{
+    "name": "WF_palss-handle_proxy",
+    "nodes": [
+      {
+        "parameters": {
+          "httpMethod": "POST",
+          "path": "palss-handle",
+          "responseMode": "lastNode",
+          "options": {}
+        },
+        "id": "c1ef86fc-2cbc-45e9-99e5-e388eda1619c",
+        "name": "Webhook (palss-handle)",
+        "type": "n8n-nodes-base.webhook",
+        "typeVersion": 2,
+        "position": [
+          0,
+          0
+        ],
+        "webhookId": "c4c0f22d-384f-4b69-a799-4f0fc90aec43"
+      },
+      {
+        "parameters": {
+          "method": "POST",
+          "url": "http://mcp:8000/api/palss/handle",
+          "sendHeaders": true,
+          "headerParameters": {
+            "parameters": [
+              {
+                "name": "x-internal-token",
+                "value": "2025f4d69e67b87940b143232f8182c90c907a8d327a00ec64893e9e6ad0d49d"
+              },
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={{$json.body}}",
+          "options": {}
+        },
+        "id": "9272d647-b7f2-46c8-93a6-027757a531c7",
+        "name": "HTTP Request -> MCP /api/palss/handle",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4,
+        "position": [
+          340,
+          0
+        ]
+      }
+    ],
+    "pinData": {},
+    "connections": {
+      "Webhook (palss-handle)": {
+        "main": [
+          [
+            {
+              "node": "HTTP Request -> MCP /api/palss/handle",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "active": true,
+    "settings": {
+      "executionOrder": "v1"
+    },
+    "versionId": "628bb64a-3b10-43a9-bf12-9d678ce5fdde",
+    "meta": {
+      "instanceId": "2e4b44f4427b43011b5ed9ec648dbe19dc3fa2f65bddf70035d3806da59f359b"
+    },
+    "id": "DGRktoWSFOHJiJz9",
+    "tags": []
+  }

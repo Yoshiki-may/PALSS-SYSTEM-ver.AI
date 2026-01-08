@@ -1,0 +1,74 @@
+{
+    "name": "WF_hearing-message_proxy",
+    "nodes": [
+      {
+        "parameters": {
+          "httpMethod": "POST",
+          "path": "hearing-message",
+          "responseMode": "lastNode",
+          "options": {}
+        },
+        "id": "376929ff-aa87-4477-9e83-69693123f332",
+        "name": "Webhook (hearing-message)",
+        "type": "n8n-nodes-base.webhook",
+        "typeVersion": 2,
+        "position": [
+          0,
+          0
+        ],
+        "webhookId": "cf07e619-d58e-4868-941d-ea24dfdc1c39"
+      },
+      {
+        "parameters": {
+          "method": "POST",
+          "url": "http://mcp:8000/api/public/hearing/message",
+          "sendBody": true,
+          "bodyParameters": {
+            "parameters": [
+              {
+                "name": "token",
+                "value": "={{$json.body.token}}"
+              },
+              {
+                "name": "message",
+                "value": "={{$json.body.message}}"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "5047f972-0595-4d77-8ff2-1010fdaa7db7",
+        "name": "HTTP Request -> MCP hearing/message",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4,
+        "position": [
+          320,
+          0
+        ]
+      }
+    ],
+    "pinData": {},
+    "connections": {
+      "Webhook (hearing-message)": {
+        "main": [
+          [
+            {
+              "node": "HTTP Request -> MCP hearing/message",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "active": true,
+    "settings": {
+      "executionOrder": "v1"
+    },
+    "versionId": "4935c761-f655-4873-a741-f292c6fc58cf",
+    "meta": {
+      "instanceId": "2e4b44f4427b43011b5ed9ec648dbe19dc3fa2f65bddf70035d3806da59f359b"
+    },
+    "id": "pkfbuZiVG9aTnj7O",
+    "tags": []
+  }

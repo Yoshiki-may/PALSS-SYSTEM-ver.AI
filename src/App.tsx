@@ -879,7 +879,7 @@ export default function App() {
     // Sales Board (default)
     switch (currentView) {
       case 'palss-chat':
-        return <PALSSChat />;
+        return <PALSSChatClientPage />;
       case 'home':
         return <SalesBoard onNavigate={setCurrentView} />;
       case 'my-clients':
